@@ -1683,7 +1683,7 @@
         id: 'r_' + Date.now(),
         meal: '待试',
         name: r.name || '',
-        meta: [r.time, twoMeal].filter(Boolean).join(' · '),
+        meta: [r.time, twoMeal, state.mealType].filter(Boolean).join(' · '),
         ingredients: [r.ingredients, r.staple ? '搭配：' + r.staple : ''].filter(Boolean).join('\n'),
         seasoning: r.seasoning || '',
         steps: stepsStr,
