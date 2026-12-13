@@ -602,7 +602,7 @@
     <div class="lock-card">
       <img class="lock-icon" src="./icon.svg" alt="" />
       <div class="lock-title">今日一餐</div>
-      <div class="lock-sub">输入 4 位数字密码进入（首次默认 1234）</div>
+      <div class="lock-sub">输入 4 位数字密码进入</div>
       <input class="pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="4" aria-label="密码" />
       <div class="lock-err" id="lockErr"></div>
       <button class="primary-btn" onclick="unlockApp()">进入</button>
@@ -987,7 +987,7 @@
     }
 
     function unlockApp() {
-      const expected = localStorage.getItem(PIN_KEY) || '1234';
+      const expected = localStorage.getItem(PIN_KEY) || '6742';
       const val = document.getElementById('pinInput').value.trim();
       if (val === expected) {
         localStorage.setItem(AUTH_KEY, '1');
