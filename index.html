@@ -818,6 +818,7 @@
     <section class="page" id="page-saved">
       <div class="toolbar">
         <div class="seg-row" style="flex:1;" id="savedFilterRow">
+          <button class="seg-btn" onclick="setSavedFilter('待试', this)">待试</button>
           <button class="seg-btn" onclick="setSavedFilter('早餐', this)">早餐</button>
           <button class="seg-btn" onclick="setSavedFilter('午餐', this)">午餐</button>
           <button class="seg-btn active" onclick="setSavedFilter('晚餐', this)">晚餐</button>
@@ -941,8 +942,9 @@
         <input class="blank-input" id="editName" type="text" />
       </div>
       <div>
-        <label class="field-label">餐次</label>
+        <label class="field-label">分类</label>
         <div class="seg-row" id="editMealRow">
+          <button class="seg-btn" onclick="setEditMeal('待试', this)">待试</button>
           <button class="seg-btn" onclick="setEditMeal('早餐', this)">早餐</button>
           <button class="seg-btn" onclick="setEditMeal('午餐', this)">午餐</button>
           <button class="seg-btn" onclick="setEditMeal('晚餐', this)">晚餐</button>
@@ -985,8 +987,9 @@
         <input class="blank-input" id="extName" type="text" />
       </div>
       <div>
-        <label class="field-label">存入餐次</label>
+        <label class="field-label">存入分类</label>
         <div class="seg-row" id="extMealRow">
+          <button class="seg-btn" onclick="setExtMeal('待试', this)">待试</button>
           <button class="seg-btn" onclick="setExtMeal('早餐', this)">早餐</button>
           <button class="seg-btn" onclick="setExtMeal('午餐', this)">午餐</button>
           <button class="seg-btn active" onclick="setExtMeal('晚餐', this)">晚餐</button>
@@ -1069,6 +1072,7 @@
     let cachedModelName = '';
     let savedFilter = '晚餐';
     let pendingSaveIndex = -1;
+    let pendingPromoteId = null;
     let editingRecipeId = null;
     let editingMealType = '晚餐';
     let externalMealType = '晚餐';
@@ -1654,7 +1658,8 @@
             ${renderStepsHtml(r.steps)}
             ${r.tips ? `<div class="tip-box">防翻车：${escapeHtml(r.tips)}</div>` : ''}
             <div class="recipe-actions">
-              <a class="text-btn" href="${xcfUrl}" target="_blank" rel="noopener">下厨房看图</a>
+              <a class="text-btn" href="${xcfUrl}" target="_blank" rel="noopener">看图</a>
+              <button class="text-btn" onclick="saveToWishlist(${idx})">想吃</button>
               <button class="text-btn muted" onclick="toggleTried(${idx})">${(state.triedNames || []).includes(r.name) ? '已做过' : '做过'}</button>
               <button class="text-btn muted" onclick="markDisliked(${idx})">不好吃</button>
               <button class="text-btn" onclick="openSaveMealModal(${idx})">收私房菜</button>
@@ -1663,6 +1668,29 @@
         `;
         box.appendChild(card);
       });
+    }
+
+    function saveToWishlist(idx) {
+      const r = state.lastResults[idx];
+      if (!r || !r.name) return;
+      if (state.savedRecipes.some(x => x.meal === '待试' && x.name === r.name)) {
+        showToast('已经在「私房菜 · 待试」里啦');
+        return;
+      }
+      const stepsStr = normalizeStepsArray(r.steps).map((s, i) => `${i + 1}. ${s}`).join('\n');
+      const twoMeal = (r.portionTag && r.portionTag.includes('两顿')) ? '可管两顿' : '';
+      state.savedRecipes.unshift({
+        id: 'r_' + Date.now(),
+        meal: '待试',
+        name: r.name || '',
+        meta: [r.time, twoMeal].filter(Boolean).join(' · '),
+        ingredients: [r.ingredients, r.staple ? '搭配：' + r.staple : ''].filter(Boolean).join('\n'),
+        seasoning: r.seasoning || '',
+        steps: stepsStr,
+        tips: r.tips || ''
+      });
+      persist();
+      showToast('已记入「私房菜 → 待试」');
     }
 
     function toggleTried(idx) {
@@ -1692,13 +1720,32 @@
       showToast('已永久屏蔽：' + r.name);
     }
 
-    /* 收藏到私房菜 */
+    /* 收藏到私房菜 / 待试转正 */
     function openSaveMealModal(idx) {
       pendingSaveIndex = idx;
+      pendingPromoteId = null;
+      document.getElementById('saveMealModal').classList.add('show');
+    }
+
+    function openPromoteModal(id) {
+      pendingSaveIndex = -1;
+      pendingPromoteId = id;
       document.getElementById('saveMealModal').classList.add('show');
     }
 
     function confirmSaveRecipe(meal) {
+      if (pendingPromoteId) {
+        const target = state.savedRecipes.find(x => x.id === pendingPromoteId);
+        if (target) {
+          target.meal = meal;
+          persist();
+          renderSaved();
+          showToast('已转入「' + meal + '」私房菜');
+        }
+        pendingPromoteId = null;
+        closeModal('saveMealModal');
+        return;
+      }
       const r = state.lastResults[pendingSaveIndex];
       if (!r) return;
       const stepsStr = normalizeStepsArray(r.steps).map((s, i) => `${i + 1}. ${s}`).join('\n');
@@ -1762,8 +1809,9 @@
             ${renderStepsHtml(r.steps)}
             ${r.tips ? `<div class="tip-box">贴士：${escapeHtml(r.tips)}</div>` : ''}
             <div class="recipe-actions">
-              <a class="text-btn" href="${xcfUrl}" target="_blank" rel="noopener">去下厨房看图</a>
+              <a class="text-btn" href="${xcfUrl}" target="_blank" rel="noopener">看图</a>
               <div class="action-group">
+                ${r.meal === '待试' ? `<button class="text-btn" onclick="openPromoteModal('${r.id}')">转私房菜</button>` : ''}
                 <button class="text-btn" onclick="openEditModal('${r.id}')">编辑</button>
                 <button class="text-btn danger" onclick="deleteSaved('${r.id}')">删除</button>
               </div>
