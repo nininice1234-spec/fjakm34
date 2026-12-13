@@ -491,10 +491,31 @@
     }
 
     .recipe-brief-ing {
-      font-size: 12px;
-      color: #6B625F;
-      margin-top: 5px;
-      line-height: 1.5;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .ing-tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 400;
+      padding: 2px 8px;
+      border-radius: 6px;
+      line-height: 1.45;
+    }
+
+    .ing-tag.have {
+      background: #EDF5EE;
+      color: #547A5A;
+    }
+
+    .ing-tag.miss {
+      background: #FBF0EA;
+      color: #B06A5E;
     }
 
     .recipe-detail {
@@ -1006,12 +1027,12 @@
         ignoreFridge: false
       },
       ingredients: [
-        '琵琶腿', '鸡胸肉', '猪瘦肉', '排骨', '鸡蛋',
+        '冻琵琶腿', '鸡胸肉', '猪瘦肉', '排骨', '鸡蛋',
         '老豆腐', '土豆', '番茄', '卷心菜', '生菜/青菜',
         '黄瓜', '盒马沙拉菜', '南瓜', '红薯', '燕麦片', '冻米饭'
       ],
       // 0: 未选, 1: 已有, 2: 优先消耗
-      ingState: { '琵琶腿': 1, '鸡蛋': 1, '盒马沙拉菜': 2, '冻米饭': 1 },
+      ingState: { '冻琵琶腿': 1, '鸡蛋': 1, '盒马沙拉菜': 2, '冻米饭': 1 },
       tools: [
         '大电饭煲', '小电饭煲（可隔水蒸/炖）', '陶瓷小炖盅', '空气炸锅',
         '微波炉', '电压力锅', '炒锅', '小蒸锅', '深奶锅',
@@ -1059,6 +1080,15 @@
           merged.activeTools = DEFAULT_STATE.activeTools.slice();
           if (!merged.seasonings.includes('亨氏沙拉汁')) merged.seasonings.push('亨氏沙拉汁');
           if (!merged.activeSeasonings.includes('亨氏沙拉汁')) merged.activeSeasonings.push('亨氏沙拉汁');
+        }
+        // 把旧版“琵琶腿”平滑更新为“冻琵琶腿”
+        const oldIdx = merged.ingredients.indexOf('琵琶腿');
+        if (oldIdx !== -1 && !merged.ingredients.includes('冻琵琶腿')) {
+          merged.ingredients[oldIdx] = '冻琵琶腿';
+          if (merged.ingState && merged.ingState['琵琶腿']) {
+            merged.ingState['冻琵琶腿'] = merged.ingState['琵琶腿'];
+            delete merged.ingState['琵琶腿'];
+          }
         }
         return merged;
       } catch (e) {
@@ -1442,15 +1472,16 @@
         state.prefs.ignoreFridge
           ? `   - 今天不管冰箱，请自由推荐下楼只买 1~2 样就能做的靠谱做法。`
           : `   - 可优先照顾【急着消耗】（${urgentList.length ? urgentList.join('、') : '无'}），从【手头已有】库存（${haveList.length ? haveList.join('、') : '鸡蛋与基础调料'}）里**每道菜只挑 1~2 样来搭**（既有手头直接能做的，也有下楼只补 1~2 样的）。`,
-        `9. 我的厨具：${state.activeTools.join('、')}。尽量动手 10~15 分钟内。如果涉及“煎”，给零基础防翻车提示。`,
-        `10. 我的常备调料：${state.activeSeasonings.join('、')}（葱姜蒜正常该推就推；请灵活理解具体牌子调料如翠宏辣椒粉自带咸味可替普通辣椒粉并减盐）。`,
-        wish ? `11. 今天特别想吃：${wish}` : '',
+        `9. 冷冻食材常识与真实耗时（重要）：凡是带“冻”字的生肉食材（如“冻琵琶腿”“冻瘦肉”），必须诚实考虑解冻耗时（光解冻就要 30 分钟以上，绝不能假装 10 分钟就能吃上！）。因此在临时快手的早餐/晚餐里，尽量少推需要漫长解冻去骨的冻大肉，或只在午餐/可提前解冻的场景推荐并如实注明“需提前解冻”；而像“冻米饭”微波炉 2 分钟即可热透，可放心快手使用。`,
+        `10. 我的厨具：${state.activeTools.join('、')}。尽量动手 10~15 分钟内。如果涉及“煎”，给零基础防翻车提示。`,
+        `11. 我的常备调料：${state.activeSeasonings.join('、')}（葱姜蒜正常该推就推；请灵活理解具体牌子调料如翠宏辣椒粉自带咸味可替普通辣椒粉并减盐）。`,
+        wish ? `12. 今天特别想吃：${wish}` : '',
         `【极简排版与保姆级写法】`,
         `- 菜名必须简短清爽（4~10 个字以内，例如“生抽香油土豆鸡蛋泥”“燕麦香蕉热糊糊”），严禁超过 12 个字的啰嗦长名字！`,
         `- 厨具名写简短（如“电饭煲”“小蒸锅”“破壁机”，不要带长括号解释）。`,
         `- 步骤严禁写“适量、少许、炒至断生”，全部精确到几瓷勺、几小勺、几克、几分钟，但每步一句话干脆利落，不要长篇大论。`,
         `请严格返回一个 JSON 数组，不要输出任何额外解释文字。每个对象字段固定为：`,
-        `{ "name": "简短菜名(4-10字)", "portionTag": "现做现吃 或 可管两顿", "time": "动手X分钟", "tool": "简短厨具名", "haveInfo": "用到：xxx · 只差：xxx（或手头全齐）", "staple": "主食与青菜简短搭配", "ingredients": "精准食材与分量", "seasoning": "精准量化调味", "steps": ["第一步...", "第二步...", "第三步..."], "tips": "一句最关键防翻车秘诀" }`
+        `{ "name": "简短菜名(4-10字)", "portionTag": "现做现吃 或 可管两顿", "time": "动手X分钟", "tool": "简短厨具名", "used": "用到哪1-2样手头食材(如:鸡蛋)", "missing": "只差哪1-2样(如:土豆1个；若手头全齐直接留空字符串)", "staple": "主食与青菜简短搭配", "ingredients": "精准食材与分量", "seasoning": "精准量化调味", "steps": ["第一步...", "第二步...", "第三步..."], "tips": "一句最关键防翻车秘诀" }`
       ];
 
       return rules.filter(Boolean).join('\n');
@@ -1535,6 +1566,26 @@
       if (indicator) indicator.textContent = isOpen ? '收起 ▴' : '展开 ▾';
     }
 
+    function renderBriefTagsHtml(r) {
+      if (r.used !== undefined || r.missing !== undefined) {
+        const used = String(r.used || '').trim();
+        const miss = String(r.missing || '').trim();
+        const isNone = !miss || miss === '无' || miss === '手头全齐' || miss === '无缺料';
+        let html = '';
+        if (used) html += `<span class="ing-tag have">已有 · ${escapeHtml(used)}</span>`;
+        if (isNone) {
+          html += `<span class="ing-tag have">手头全齐</span>`;
+        } else {
+          html += `<span class="ing-tag miss">只差 · ${escapeHtml(miss)}</span>`;
+        }
+        return html;
+      }
+      if (r.haveInfo) {
+        return `<span class="ing-tag have">${escapeHtml(r.haveInfo)}</span>`;
+      }
+      return '';
+    }
+
     function renderResults() {
       const box = document.getElementById('resultsList');
       const moreBtn = document.getElementById('moreBtn');
@@ -1553,7 +1604,7 @@
               <div class="recipe-toggle">展开 ▾</div>
             </div>
             <div class="recipe-meta-line">${escapeHtml(metaStr)}</div>
-            <div class="recipe-brief-ing">${escapeHtml(r.haveInfo || '')}</div>
+            <div class="recipe-brief-ing">${renderBriefTagsHtml(r)}</div>
           </div>
           <div class="recipe-detail">
             <div class="detail-box">
