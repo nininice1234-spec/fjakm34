@@ -1066,6 +1066,7 @@
         '食用油', '香油', '番茄酱', '老干妈', '亨氏沙拉汁', '白胡椒粉'
       ],
       lastResults: [],
+      resultsByMeal: {},
       savedRecipes: [],
       triedNames: [],
       dislikedNames: [],
@@ -1106,6 +1107,15 @@
             merged.ingState['冻琵琶腿'] = merged.ingState['琵琶腿'];
             delete merged.ingState['琵琶腿'];
           }
+        }
+        // 平滑迁移旧版全局 lastResults 到当前餐次
+        if (!merged.resultsByMeal || typeof merged.resultsByMeal !== 'object') {
+          merged.resultsByMeal = {};
+        }
+        if (Array.isArray(merged.lastResults) && merged.lastResults.length && !Object.keys(merged.resultsByMeal).length) {
+          const curMeal = merged.mealType === '极简小炖盅' ? '炖盅' : (merged.mealType || '晚餐');
+          merged.resultsByMeal[curMeal] = merged.lastResults;
+          merged.lastResults = [];
         }
         return merged;
       } catch (e) {
@@ -1198,11 +1208,26 @@
       if (name === 'kitchen') renderKitchen();
     }
 
+    function getCurrentResults() {
+      if (!state.resultsByMeal) state.resultsByMeal = {};
+      if (!Array.isArray(state.resultsByMeal[state.mealType])) {
+        state.resultsByMeal[state.mealType] = [];
+      }
+      return state.resultsByMeal[state.mealType];
+    }
+
+    function setCurrentResults(list) {
+      if (!state.resultsByMeal) state.resultsByMeal = {};
+      state.resultsByMeal[state.mealType] = list;
+    }
+
     function setMealType(type, btn) {
       state.mealType = type;
       persist();
       document.querySelectorAll('#mealTypeRow .seg-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+      document.getElementById('genStatus').textContent = '';
+      renderResults();
     }
 
     function togglePref(key) {
@@ -1556,7 +1581,8 @@
       status.textContent = '正在自动连接最新 Flash 模型并过滤踩雷做法...';
 
       try {
-        const excludeNames = appendMode ? state.lastResults.map(x => x.name).filter(Boolean) : [];
+        const curList = getCurrentResults();
+        const excludeNames = appendMode ? curList.map(x => x.name).filter(Boolean) : [];
         const prompt = buildPrompt(excludeNames);
         const raw = await callGeminiWithRetry(state.apiKey, prompt, (msg) => {
           status.textContent = msg;
@@ -1565,7 +1591,7 @@
         if (!Array.isArray(list)) throw new Error('食谱格式异常，请再试一次');
         if (!list.length) {
           if (!appendMode) {
-            state.lastResults = [];
+            setCurrentResults([]);
             persist();
             renderResults();
             status.textContent = '手头这几样食材实在凑不出靠谱的经典菜，绝不瞎凑糊弄你！可以关掉「尽量用冰箱里的菜」多看看，或者安心点外卖吧～';
@@ -1576,7 +1602,7 @@
         }
         const newNames = list.map(x => x.name).filter(Boolean);
         state.recentShown = [...new Set([...newNames, ...(state.recentShown || [])])].slice(0, 12);
-        state.lastResults = appendMode ? state.lastResults.concat(list) : list;
+        setCurrentResults(appendMode ? curList.concat(list) : list);
         persist();
         renderResults();
         status.textContent = '';
@@ -1648,10 +1674,11 @@
     function renderResults() {
       const box = document.getElementById('resultsList');
       const moreBtn = document.getElementById('moreBtn');
+      const curList = getCurrentResults();
       box.innerHTML = '';
-      if (moreBtn) moreBtn.style.display = state.lastResults.length ? 'block' : 'none';
+      if (moreBtn) moreBtn.style.display = curList.length ? 'block' : 'none';
       const barClasses = ['', ' c2', ' c3'];
-      state.lastResults.forEach((r, idx) => {
+      curList.forEach((r, idx) => {
         const card = document.createElement('div');
         card.className = 'recipe-card' + barClasses[idx % 3];
         const xcfUrl = 'https://www.xiachufang.com/search/?keyword=' + encodeURIComponent(r.name || '');
@@ -1688,7 +1715,7 @@
     }
 
     function saveToWishlist(idx) {
-      const r = state.lastResults[idx];
+      const r = getCurrentResults()[idx];
       if (!r || !r.name) return;
       if (state.savedRecipes.some(x => x.meal === '待试' && x.name === r.name)) {
         showToast('已经在「私房菜 · 待试」里啦');
@@ -1711,7 +1738,7 @@
     }
 
     function toggleTried(idx) {
-      const r = state.lastResults[idx];
+      const r = getCurrentResults()[idx];
       if (!r || !r.name) return;
       state.triedNames = state.triedNames || [];
       if (state.triedNames.includes(r.name)) {
@@ -1726,12 +1753,13 @@
     }
 
     function markDisliked(idx) {
-      const r = state.lastResults[idx];
+      const curList = getCurrentResults();
+      const r = curList[idx];
       if (!r || !r.name) return;
       if (!confirm(`确定标记「${r.name}」为不好吃吗？以后将永远不再推荐这道菜。`)) return;
       state.dislikedNames = state.dislikedNames || [];
       if (!state.dislikedNames.includes(r.name)) state.dislikedNames.unshift(r.name);
-      state.lastResults.splice(idx, 1);
+      curList.splice(idx, 1);
       persist();
       renderResults();
       showToast('已永久屏蔽：' + r.name);
@@ -1763,7 +1791,7 @@
         closeModal('saveMealModal');
         return;
       }
-      const r = state.lastResults[pendingSaveIndex];
+      const r = getCurrentResults()[pendingSaveIndex];
       if (!r) return;
       const stepsStr = normalizeStepsArray(r.steps).map((s, i) => `${i + 1}. ${s}`).join('\n');
       const twoMeal = (r.portionTag && r.portionTag.includes('两顿')) ? '可管两顿' : '';
