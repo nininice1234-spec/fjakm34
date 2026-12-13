@@ -600,7 +600,8 @@
       margin-top: 12px;
       padding-top: 9px;
       border-top: 1px solid var(--line);
-      gap: 10px;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .action-group {
@@ -904,6 +905,10 @@
           <button class="mini-btn" style="flex:1;" onclick="exportBackup()">复制备份数据</button>
           <button class="mini-btn" style="flex:1;" onclick="openImportModal()">导入备份</button>
         </div>
+        <div class="recipe-actions" style="margin-top:10px;padding-top:6px;border-top:none;">
+          <span class="row-sub" id="blockCountNote">永久屏蔽不好吃的菜：0 道</span>
+          <button class="text-btn muted" onclick="clearDisliked()">清空屏蔽</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1053,7 +1058,10 @@
         '食用油', '香油', '番茄酱', '老干妈', '亨氏沙拉汁', '白胡椒粉'
       ],
       lastResults: [],
-      savedRecipes: []
+      savedRecipes: [],
+      triedNames: [],
+      dislikedNames: [],
+      recentShown: []
     };
 
     let state = loadState();
@@ -1153,7 +1161,22 @@
 
     function openSettingsModal() {
       document.getElementById('apiKeyInput').value = state.apiKey || '';
+      const cnt = (state.dislikedNames || []).length;
+      const el = document.getElementById('blockCountNote');
+      if (el) el.textContent = `永久屏蔽不好吃的菜：${cnt} 道`;
       document.getElementById('settingsModal').classList.add('show');
+    }
+
+    function clearDisliked() {
+      if (!(state.dislikedNames || []).length) {
+        showToast('目前没有屏蔽任何菜谱');
+        return;
+      }
+      if (!confirm('确定清空所有“不好吃”屏蔽记录吗？')) return;
+      state.dislikedNames = [];
+      persist();
+      openSettingsModal();
+      showToast('已清空屏蔽');
     }
 
     /* 导航切换 */
@@ -1441,21 +1464,32 @@
 
       let mealToneRule = '';
       if (state.mealType === '早餐' || state.mealType === '晚餐') {
-        mealToneRule = `【${state.mealType}体量与开拓视野铁律（极其重要！）】\n用户的早餐和晚餐偏好**轻简、快手、没负担**，绝不是中午那种正经炒大肉菜配一大碗米饭的重量级吃法（严禁推荐剁肉沫、炖大肉、盖浇饭等重工程）。\n同时请注意：用户平时很少做饭、视野较窄，非常希望你帮她**开拓没试过但简单好吃的新花样**！请多推荐不同思路的轻简热食、快手暖汤、创意咸甜主食、风味温沙拉或破壁机饮品等，**绝不要总是偷懒重复“土豆鸡蛋沙拉”或“香蕉坚果燕麦糊”这两种她早就吃过的老套路**！`;
+        mealToneRule = `【${state.mealType}体量与新老搭配铁律（极其重要！）】\n用户的早餐和晚餐偏好**轻简、快手、没负担**，绝不是中午那种正经炒大肉菜配一大碗米饭的重量级吃法（严禁推荐剁肉沫、炖大肉、盖浇饭等重工程）。\n同时请注意：用户希望**既有自己认可的舒服老做法，也有大量没试过的靠谱新花样**（主力推她没吃过的新花样，偶尔可混 1 道她认可的经典老做法，绝不全是老套路，也绝不彻底封杀老做法）。`;
       } else if (state.mealType === '午餐') {
         mealToneRule = `【午餐体量铁律】\n午餐是正经吃饱、有滋有味的主餐：可以放开推荐电饭煲一锅出焖饭、靠谱下饭肉菜配米饭（或冻米饭）、以及可多做一倍管午晚两顿的经典好菜。`;
       } else {
         mealToneRule = `【炖盅专项铁律】\n只推荐适合陶瓷小炖盅或小电饭煲隔水炖的极简鲜汤：1 块主肉（瘦肉/鸡腿/排骨等）+ 最多 1~2 样常见配菜，绝不堆五六种料。`;
       }
 
+      const savedNames = (state.savedRecipes || []).map(x => x.name).filter(Boolean).slice(0, 20);
+      const triedNames = (state.triedNames || []).slice(0, 20);
+      const dislikedNames = (state.dislikedNames || []);
+      const recentNames = (state.recentShown || []).slice(0, 10);
+
       const rules = [
         `你是一位极度懂生活、懂一人食、非常聪明灵活的私人厨房搭子。请为我推荐适合【${state.mealType}】的靠谱食谱方案。`,
         mealToneRule,
-        `【绝对不要把所有手头食材全塞进同一道菜！（核心痛点）】`,
-        `用户点亮的“手头已有食材”只是冰箱里的库存清单，**绝不能把列表里的 4~5 样食材全硬塞进同一道菜里**！每道方案只需按需挑其中 **1~2 样**（甚至只用其中 1 样，比如这道只用鸡蛋、那道只用燕麦、那道只用冻米饭+下楼买个土豆），不同方案彼此错开，像正常人过日子一样自然搭配！`,
-        `【数量铁律：绝不硬凑，好方案就多给】`,
+        `【绝对禁止生编硬造怪菜名！（最高优先级红线！）】`,
+        `推荐的每一道菜，必须是**真实存在于下厨房、小红书等中文美食平台、大众广泛跟做过的经典成品菜名**（例如“咸口燕麦鸡蛋粥”“番茄鸡蛋焖饭”“土豆鸡蛋泥”“蒸蛋羹”“番茄炖豆腐”“葱油拌面”“南瓜蒸蛋”等，保证用户在下厨房直接搜这个菜名就能看到大量真实成品图和评论！）。绝对禁止把几个食材和调料生拼硬凑编一个下厨房根本搜不到的自造菜名（如“香油酱油核桃蛋燕麦粥”这种瞎编名字）！如果为了适配我的忌口或手头调料需要微调某道经典菜，**菜名仍保留大家搜得到的经典原名**，微调细节写在食材和步骤里说明即可。`,
+        `【绝对不要把所有手头食材全塞进同一道菜！】`,
+        `用户点亮的“手头已有食材”只是冰箱里的库存清单，**绝不能把列表里的 4~5 样食材全硬塞进同一道菜里**！每道方案只需按需挑其中 **1~2 样**（甚至只用其中 1 样），不同方案彼此错开，像正常人过日子一样自然搭配！`,
+        `【数量与随机感铁律】`,
         `根据发挥空间灵活决定返回数量（通常 3~6 道）：条件少时只给 2~3 道绝不硬凑；好方案多时给 5~6 道供挑选。`,
-        excludeNames.length ? `【避重提醒】刚才已经推荐过：${excludeNames.join('、')}，请给全新不重复的做法。` : '',
+        excludeNames.length ? `【本次追加避重】当前屏幕上已经展示了：${excludeNames.join('、')}，这次请给出全新的、完全不重复的菜谱。` : '',
+        dislikedNames.length ? `【永久黑名单（绝对禁止出现）】以下菜品用户试过觉得不好吃，永远不要再推荐：${dislikedNames.join('、')}。` : '',
+        recentNames.length ? `【近期已推过（请降低频率，保持随机新鲜感）】最近刚推过：${recentNames.join('、')}，本次尽量优先换其他新花样，不要每次都重复霸屏。` : '',
+        triedNames.length ? `【用户做过但一般（降低频率）】以下菜品用户做过但不打算收藏，偶尔可出现但频率要低：${triedNames.join('、')}。` : '',
+        savedNames.length ? `【已在私房菜里（可偶尔出现，但主力推新菜）】用户已收藏：${savedNames.join('、')}，可把大部分名额留给新花样，偶尔保留 0~1 道即可。` : '',
         `【我的饮食硬规矩】`,
         `1. 永久不吃肥肉（猪肉只用瘦肉，鸡肉用琵琶腿或鸡胸肉）。`,
         state.prefs.urticaria
@@ -1518,6 +1552,8 @@
         });
         const list = parseJsonSafely(raw);
         if (!Array.isArray(list) || !list.length) throw new Error('食谱格式异常，请再试一次');
+        const newNames = list.map(x => x.name).filter(Boolean);
+        state.recentShown = [...new Set([...newNames, ...(state.recentShown || [])])].slice(0, 12);
         state.lastResults = appendMode ? state.lastResults.concat(list) : list;
         persist();
         renderResults();
@@ -1617,13 +1653,42 @@
             ${renderStepsHtml(r.steps)}
             ${r.tips ? `<div class="tip-box">防翻车：${escapeHtml(r.tips)}</div>` : ''}
             <div class="recipe-actions">
-              <a class="text-btn" href="${xcfUrl}" target="_blank" rel="noopener">去下厨房看成品图</a>
-              <button class="text-btn" onclick="openSaveMealModal(${idx})">收入私房菜</button>
+              <a class="text-btn" href="${xcfUrl}" target="_blank" rel="noopener">下厨房看图</a>
+              <button class="text-btn muted" onclick="toggleTried(${idx})">${(state.triedNames || []).includes(r.name) ? '已做过' : '做过'}</button>
+              <button class="text-btn muted" onclick="markDisliked(${idx})">不好吃</button>
+              <button class="text-btn" onclick="openSaveMealModal(${idx})">收私房菜</button>
             </div>
           </div>
         `;
         box.appendChild(card);
       });
+    }
+
+    function toggleTried(idx) {
+      const r = state.lastResults[idx];
+      if (!r || !r.name) return;
+      state.triedNames = state.triedNames || [];
+      if (state.triedNames.includes(r.name)) {
+        state.triedNames = state.triedNames.filter(x => x !== r.name);
+        showToast('已取消“做过”标记');
+      } else {
+        state.triedNames.unshift(r.name);
+        showToast('已记为做过，以后会少出现');
+      }
+      persist();
+      renderResults();
+    }
+
+    function markDisliked(idx) {
+      const r = state.lastResults[idx];
+      if (!r || !r.name) return;
+      if (!confirm(`确定标记「${r.name}」为不好吃吗？以后将永远不再推荐这道菜。`)) return;
+      state.dislikedNames = state.dislikedNames || [];
+      if (!state.dislikedNames.includes(r.name)) state.dislikedNames.unshift(r.name);
+      state.lastResults.splice(idx, 1);
+      persist();
+      renderResults();
+      showToast('已永久屏蔽：' + r.name);
     }
 
     /* 收藏到私房菜 */
