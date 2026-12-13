@@ -1441,7 +1441,7 @@
 
       let mealToneRule = '';
       if (state.mealType === '早餐' || state.mealType === '晚餐') {
-        mealToneRule = `【${state.mealType}体量铁律（极其重要！）】\n用户的早餐和晚餐偏好**轻简、快手、没负担**，绝不是中午那种正经炒大肉菜配一大碗米饭的重量级吃法！请重点推荐：蒸鸡蛋/水煮蛋+热冲燕麦片、土豆鸡蛋泥沙拉、蒸南瓜/蒸红薯+简单蛋白、破壁机燕麦香蕉坚果糊糊、快手鲜味热汤/温沙拉/拌菜等 5~12 分钟轻松搞定的吃法。严禁在早晚餐里推荐剁肉沫、炖大肉、盖浇饭等重油重工程做法！`;
+        mealToneRule = `【${state.mealType}体量与开拓视野铁律（极其重要！）】\n用户的早餐和晚餐偏好**轻简、快手、没负担**，绝不是中午那种正经炒大肉菜配一大碗米饭的重量级吃法（严禁推荐剁肉沫、炖大肉、盖浇饭等重工程）。\n同时请注意：用户平时很少做饭、视野较窄，非常希望你帮她**开拓没试过但简单好吃的新花样**！请多推荐不同思路的轻简热食、快手暖汤、创意咸甜主食、风味温沙拉或破壁机饮品等，**绝不要总是偷懒重复“土豆鸡蛋沙拉”或“香蕉坚果燕麦糊”这两种她早就吃过的老套路**！`;
       } else if (state.mealType === '午餐') {
         mealToneRule = `【午餐体量铁律】\n午餐是正经吃饱、有滋有味的主餐：可以放开推荐电饭煲一锅出焖饭、靠谱下饭肉菜配米饭（或冻米饭）、以及可多做一倍管午晚两顿的经典好菜。`;
       } else {
@@ -1477,12 +1477,12 @@
         `11. 我的常备调料：${state.activeSeasonings.join('、')}（葱姜蒜正常该推就推；请灵活理解具体牌子调料如翠宏辣椒粉自带咸味可替普通辣椒粉并减盐）。`,
         wish ? `12. 今天特别想吃：${wish}` : '',
         `【极简排版与保姆级写法】`,
-        `- 菜名必须简短清爽（4~10 个字以内，例如“生抽香油土豆鸡蛋泥”“燕麦香蕉热糊糊”），严禁超过 12 个字的啰嗦长名字！`,
-        `- 厨具名写简短（如“电饭煲”“小蒸锅”“破壁机”，不要带长括号解释）。`,
-        `- 时间必须诚实区分【动手】和【等待】！按真实洗、削皮、切菜速度算动手时间，如果还需要蒸、焖、烤、炖、破壁机加热或解冻，必须把等待时长一并写清楚，格式如“动手8分+蒸15分”“动手5分+炖60分”“动手3分+打25分”（若无需等待则只写“动手8分”），绝不虚标骗人！`,
-        `- 步骤严禁写“适量、少许、炒至断生”，全部精确到几瓷勺、几小勺、几克、几分钟，但每步一句话干脆利落，不要长篇大论。`,
+        `- 菜名必须简短清爽（4~10 个字以内），严禁超过 12 个字的啰嗦长名字！`,
+        `- 时间必须诚实且极度简洁：不要写“蒸/炖/打”，直接写成“动手X分 · 约Y分钟吃上”（按真实洗切削皮和等待/加热总耗时算；若无需额外等待，直接写“约X分钟吃上”）。`,
+        `- 顿数标签：只有真正适合多做一倍管午晚两顿的菜，才把 portionTag 填为“可管两顿”；普通一顿吃完的菜，portionTag 必须留空字符串 ""（不要写“现做现吃”这种废话）。`,
+        `- 步骤严禁写“适量、少许、炒至断生”，全部精确到几瓷勺、几小勺、几克、几分钟，每步一句话干脆利落。`,
         `请严格返回一个 JSON 数组，不要输出任何额外解释文字。每个对象字段固定为：`,
-        `{ "name": "简短菜名(4-10字)", "portionTag": "现做现吃 或 可管两顿", "time": "动手X分+蒸/焖/炖/烤Y分", "tool": "简短厨具名", "used": "用到哪1-2样手头食材(如:鸡蛋)", "missing": "只差哪1-2样(如:土豆1个；若手头全齐直接留空字符串)", "staple": "主食与青菜简短搭配", "ingredients": "精准食材与分量", "seasoning": "精准量化调味", "steps": ["第一步...", "第二步...", "第三步..."], "tips": "一句最关键防翻车秘诀" }`
+        `{ "name": "简短菜名(4-10字)", "portionTag": "仅适合两顿填'可管两顿'，否则留空字符串", "time": "动手X分 · 约Y分钟吃上", "used": "用到哪1-2样手头食材(如:鸡蛋)", "missing": "只差哪1-2样(如:土豆1个；若手头全齐直接留空字符串)", "staple": "主食与青菜简短搭配", "ingredients": "精准食材与分量", "seasoning": "精准量化调味", "steps": ["第一步...", "第二步...", "第三步..."], "tips": "一句最关键防翻车秘诀" }`
       ];
 
       return rules.filter(Boolean).join('\n');
@@ -1597,7 +1597,8 @@
         const card = document.createElement('div');
         card.className = 'recipe-card' + barClasses[idx % 3];
         const xcfUrl = 'https://www.xiachufang.com/search/?keyword=' + encodeURIComponent(r.name || '');
-        const metaStr = [r.time, r.tool, r.portionTag].filter(Boolean).join(' · ');
+        const twoMeal = (r.portionTag && r.portionTag.includes('两顿')) ? '可管两顿' : '';
+        const metaStr = [r.time, twoMeal].filter(Boolean).join(' · ');
         card.innerHTML = `
           <div class="recipe-summary" onclick="toggleCardOpen(this)">
             <div class="recipe-title-row">
@@ -1635,11 +1636,12 @@
       const r = state.lastResults[pendingSaveIndex];
       if (!r) return;
       const stepsStr = normalizeStepsArray(r.steps).map((s, i) => `${i + 1}. ${s}`).join('\n');
+      const twoMeal = (r.portionTag && r.portionTag.includes('两顿')) ? '可管两顿' : '';
       const item = {
         id: 'r_' + Date.now(),
         meal,
         name: r.name || '',
-        meta: [r.time, r.tool, r.portionTag].filter(Boolean).join(' · '),
+        meta: [r.time, twoMeal].filter(Boolean).join(' · '),
         ingredients: [r.ingredients, r.staple ? '搭配：' + r.staple : ''].filter(Boolean).join('\n'),
         seasoning: r.seasoning || '',
         steps: stepsStr,
