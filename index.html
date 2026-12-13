@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#F4ECE8" />
+  <title>今日一餐</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #F4ECE8;
+      --surface: #FFFFFF;
+      --title: #B87470;
+      --pill-bg: #F5E5E2;
+      --pill-text: #AA6763;
+      --chip-bg: #F6F0EC;
+      --chip-have-bg: #EBF3EC;
+      --chip-have-text: #567B5C;
+      --chip-have-border: #CFE1D2;
+      --chip-urgent-bg: #FAF1D8;
+      --chip-urgent-text: #947433;
+      --chip-urgent-border: #EAD9A9;
+      --switch-on: #9EC0A5;
+      --switch-off: #E0D7D3;
+      --link: #B3706C;
+      --bar-1: #E3A7A3;
+      --bar-2: #E6CC8C;
+      --bar-3: #A5C4AC;
+      --btn-grad-1: #F5E1DE;
+      --btn-grad-2: #F7ECD6;
+      --btn-border: #E7C8C3;
+      --btn-text: #A2625E;
+      --text: #342F2E;
+      --muted: #968D8A;
+      --line: #F1E9E5;
+      --danger: #C26B66;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding-bottom: 42px;
+    }
+
+    .app-wrap {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* 密码锁遮罩 */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .lock-card {
+      width: 100%;
+      max-width: 320px;
+      background: var(--surface);
+      border-radius: 20px;
+      border-top: 3.5px solid var(--bar-1);
+      padding: 28px 22px 24px;
+      text-align: center;
+      box-shadow: 0 8px 28px rgba(120, 85, 75, 0.06);
+    }
+
+    .lock-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      display: block;
+    }
+
+    .lock-title {
+      font-size: 18px;
+      font-weight: 400;
+      color: var(--title);
+      margin-bottom: 6px;
+    }
+
+    .lock-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .pin-input {
+      width: 160px;
+      height: 44px;
+      text-align: center;
+      font-size: 20px;
+      letter-spacing: 8px;
+      border: 1px solid var(--btn-border);
+      border-radius: 12px;
+      background: #FCFAF9;
+      color: var(--text);
+      outline: none;
+      margin-bottom: 14px;
+    }
+
+    .pin-input:focus { border-color: var(--bar-1); }
+
+    .lock-err {
+      font-size: 12px;
+      color: var(--danger);
+      min-height: 18px;
+      margin-bottom: 10px;
+    }
+
+    /* 顶部标题 + 右上角齿轮 */
+    .app-header {
+      padding: 18px 18px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .app-title {
+      font-size: 21px;
+      font-weight: 400;
+      color: var(--title);
+      letter-spacing: 0.6px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .gear-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .gear-btn:active {
+      background: var(--pill-bg);
+      color: var(--pill-text);
+    }
+
+    /* 顶部悬浮纯白胶囊导航（3个核心标签，吸顶+横滑） */
+    .nav-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: 8px 14px 12px;
+      background: rgba(244, 236, 232, 0.92);
+      backdrop-filter: blur(8px);
+    }
+
+    .nav-pills {
+      background: var(--surface);
+      border-radius: 999px;
+      padding: 4px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      box-shadow: 0 3px 12px rgba(120, 85, 75, 0.05);
+    }
+
+    .nav-pills::-webkit-scrollbar { display: none; }
+
+    .nav-pill {
+      flex: 1;
+      min-width: 78px;
+      text-align: center;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+      border: none;
+      background: transparent;
+    }
+
+    .nav-pill.active {
+      background: var(--pill-bg);
+      color: var(--pill-text);
+    }
+
+    .page { display: none; padding: 0 14px; }
+    .page.active { display: flex; flex-direction: column; gap: 11px; }
+
+    /* 卡片 */
+    .card {
+      background: var(--surface);
+      border-radius: 16px;
+      border-top: 3.5px solid var(--bar-1);
+      padding: 13px 15px;
+      box-shadow: 0 2px 10px rgba(120, 85, 75, 0.035);
+    }
+
+    .card.c2 { border-top-color: var(--bar-2); }
+    .card.c3 { border-top-color: var(--bar-3); }
+
+    .card-head-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--line);
+      gap: 10px;
+    }
+
+    .card-row:first-child { padding-top: 1px; }
+    .card-row:last-child { border-bottom: none; padding-bottom: 1px; }
+
+    .row-title { font-size: 14px; font-weight: 400; color: var(--text); }
+    .row-sub { font-size: 12px; color: var(--muted); font-weight: 400; }
+
+    /* 开关 */
+    .switch {
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--switch-off);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.18s ease;
+    }
+
+    .switch.on { background: var(--switch-on); }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.18s ease;
+    }
+
+    .switch.on::after { transform: translateX(16px); }
+
+    /* 餐次选择 */
+    .seg-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .seg-row::-webkit-scrollbar { display: none; }
+
+    .seg-btn {
+      flex: 1;
+      min-width: 70px;
+      padding: 7px 10px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 400;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 1px 6px rgba(120, 85, 75, 0.03);
+    }
+
+    .seg-btn.active {
+      background: var(--pill-bg);
+      color: var(--pill-text);
+      border-color: var(--btn-border);
+    }
+
+    /* 标签池与防误触管理模式 */
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .chip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 400;
+      background: var(--chip-bg);
+      color: var(--text);
+      border: 1px solid transparent;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.14s ease;
+    }
+
+    .chip.have {
+      background: var(--chip-have-bg);
+      color: var(--chip-have-text);
+      border-color: var(--chip-have-border);
+    }
+
+    .chip.urgent {
+      background: var(--chip-urgent-bg);
+      color: var(--chip-urgent-text);
+      border-color: var(--chip-urgent-border);
+    }
+
+    .chip.managing {
+      border: 1px dashed var(--btn-border);
+      padding-right: 7px;
+    }
+
+    .chip-del {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(194, 107, 102, 0.16);
+      color: var(--danger);
+      font-size: 11px;
+      line-height: 1;
+      border: none;
+      cursor: pointer;
+    }
+
+    .manage-toggle {
+      background: none;
+      border: none;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 2px 4px;
+      font-family: inherit;
+    }
+
+    .manage-toggle.active {
+      color: var(--link);
+    }
+
+    /* 输入框（无 placeholder） */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .blank-input, .blank-textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0 11px;
+      font-size: 13px;
+      background: #FCFAF9;
+      color: var(--text);
+      outline: none;
+      font-family: inherit;
+    }
+
+    .blank-input { height: 36px; }
+    .blank-textarea { padding: 9px 11px; min-height: 76px; resize: vertical; line-height: 1.55; }
+
+    .blank-input:focus, .blank-textarea:focus {
+      border-color: var(--bar-1);
+      background: #FFFFFF;
+    }
+
+    .mini-btn {
+      padding: 0 13px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--btn-border);
+      background: var(--pill-bg);
+      color: var(--pill-text);
+      font-size: 13px;
+      font-weight: 400;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 柔和主按钮 */
+    .primary-btn {
+      width: 100%;
+      height: 42px;
+      border-radius: 13px;
+      border: 1px solid var(--btn-border);
+      background: linear-gradient(135deg, var(--btn-grad-1) 0%, var(--btn-grad-2) 100%);
+      color: var(--btn-text);
+      font-size: 14px;
+      font-weight: 400;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .primary-btn:active { transform: scale(0.99); }
+    .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* 菜谱卡片 */
+    .recipe-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .recipe-name { font-size: 15px; font-weight: 400; color: var(--text); }
+    .recipe-meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .recipe-muted { font-size: 12px; color: var(--muted); line-height: 1.55; margin-top: 4px; }
+    .recipe-line { font-size: 13px; color: var(--text); line-height: 1.6; margin-top: 6px; }
+
+    .recipe-steps {
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--line);
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.65;
+      white-space: pre-line;
+    }
+
+    .recipe-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      gap: 10px;
+    }
+
+    .action-group {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .text-btn {
+      background: none;
+      border: none;
+      font-size: 12px;
+      color: var(--link);
+      cursor: pointer;
+      text-decoration: none;
+      padding: 2px 0;
+      font-family: inherit;
+    }
+
+    .text-btn.muted { color: var(--muted); }
+    .text-btn.danger { color: var(--danger); }
+
+    .status-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 8px 6px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .corner-link-wrap {
+      text-align: center;
+      padding: 12px 0 4px;
+    }
+
+    .corner-link {
+      background: none;
+      border: none;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* 弹窗 */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(52, 47, 46, 0.28);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-mask.show { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 18px;
+      border-top: 3.5px solid var(--bar-1);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--title);
+    }
+
+    .settings-block {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .settings-block:last-child {
+      padding-bottom: 2px;
+      border-bottom: none;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%);
+      background: rgba(60, 52, 50, 0.86);
+      color: #FFFFFF;
+      font-size: 12px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      z-index: 400;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <!-- 4位密码锁 -->
+  <div class="lock-screen" id="lockScreen">
+    <div class="lock-card">
+      <img class="lock-icon" src="./icon.svg" alt="" />
+      <div class="lock-title">今日一餐</div>
+      <div class="lock-sub">输入 4 位数字密码进入（首次默认 1234）</div>
+      <input class="pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="4" aria-label="密码" />
+      <div class="lock-err" id="lockErr"></div>
+      <button class="primary-btn" onclick="unlockApp()">进入</button>
+    </div>
+  </div>
+
+  <div class="app-wrap">
+    <header class="app-header">
+      <div class="app-title">今日一餐</div>
+      <div class="header-right">
+        <div class="header-meta" id="headerMeta"></div>
+        <button class="gear-btn" onclick="openSettingsModal()" aria-label="设置">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="nav-bar">
+      <div class="nav-pills">
+        <button class="nav-pill active" onclick="switchTab('plan', this)">配菜</button>
+        <button class="nav-pill" onclick="switchTab('saved', this)">私房菜</button>
+        <button class="nav-pill" onclick="switchTab('kitchen', this)">厨房底库</button>
+      </div>
+    </nav>
+
+    <!-- 板块一：配菜 -->
+    <section class="page active" id="page-plan">
+      <div class="seg-row" id="mealTypeRow">
+        <button class="seg-btn active" onclick="setMealType('晚餐', this)">晚餐</button>
+        <button class="seg-btn" onclick="setMealType('午餐', this)">午餐</button>
+        <button class="seg-btn" onclick="setMealType('早餐', this)">早餐</button>
+        <button class="seg-btn" onclick="setMealType('极简小炖盅', this)">极简小炖盅</button>
+      </div>
+
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <div class="row-title">荨麻疹忌口</div>
+            <div class="row-sub">避开牛羊鱼虾海鲜与菌菇类</div>
+          </div>
+          <div class="switch on" id="swUrticaria" onclick="togglePref('urticaria')"></div>
+        </div>
+        <div class="card-row">
+          <div>
+            <div class="row-title">正在喝中药</div>
+            <div class="row-sub">炖汤不放枸杞西洋参茯苓等药材</div>
+          </div>
+          <div class="switch on" id="swTcm" onclick="togglePref('tcm')"></div>
+        </div>
+        <div class="card-row">
+          <div>
+            <div class="row-title">今天不管冰箱，随便给我推</div>
+            <div class="row-sub">不想吃冰箱里的菜时打开，按口味自由推荐</div>
+          </div>
+          <div class="switch" id="swIgnoreFridge" onclick="togglePref('ignoreFridge')"></div>
+        </div>
+      </div>
+
+      <div class="card c2" id="fridgeCard">
+        <div class="card-head-bar">
+          <div class="row-sub" id="ingHint">点一次已有（浅绿） · 点两次急消（淡黄）</div>
+          <button class="manage-toggle" id="btnManageIng" onclick="toggleManage('ing')">管理</button>
+        </div>
+        <div class="chip-group" id="ingredientChips"></div>
+        <div class="input-row">
+          <input class="blank-input" id="customIngInput" type="text" aria-label="补充手头食材" />
+          <button class="mini-btn" onclick="addCustomIngredient()">加入</button>
+        </div>
+      </div>
+
+      <div class="card c3">
+        <label class="field-label" for="wishInput">今天特别想吃点什么（可留空，如：想试电饭煲焖饭、南瓜搭配、破壁机糊糊）</label>
+        <input class="blank-input" id="wishInput" type="text" />
+      </div>
+
+      <button class="primary-btn" id="genBtn" onclick="generateRecipes(false)">看看今天吃什么</button>
+
+      <div class="status-note" id="genStatus"></div>
+      <div id="resultsList" style="display:flex;flex-direction:column;gap:11px;"></div>
+      <button class="primary-btn" id="moreBtn" style="display:none;" onclick="generateRecipes(true)">还想多看几个（不重复）</button>
+    </section>
+
+    <!-- 板块二：私房菜 -->
+    <section class="page" id="page-saved">
+      <div class="toolbar">
+        <div class="seg-row" style="flex:1;">
+          <button class="seg-btn active" onclick="setSavedFilter('全部', this)">全部</button>
+          <button class="seg-btn" onclick="setSavedFilter('早餐', this)">早餐</button>
+          <button class="seg-btn" onclick="setSavedFilter('午餐', this)">午餐</button>
+          <button class="seg-btn" onclick="setSavedFilter('晚餐', this)">晚餐</button>
+          <button class="seg-btn" onclick="setSavedFilter('炖盅', this)">炖盅</button>
+        </div>
+        <button class="mini-btn" onclick="pickRandomSaved()">抽一道</button>
+      </div>
+
+      <div id="savedList" style="display:flex;flex-direction:column;gap:11px;"></div>
+
+      <div class="corner-link-wrap">
+        <button class="corner-link" onclick="openExternalModal()">手动记入外部菜谱</button>
+      </div>
+    </section>
+
+    <!-- 板块三：厨房底库 -->
+    <section class="page" id="page-kitchen">
+      <div class="card">
+        <div class="card-head-bar">
+          <div>
+            <div class="row-title">我的厨具</div>
+            <div class="row-sub">点亮表示家里已有，点右上角「管理」可安全删除</div>
+          </div>
+          <button class="manage-toggle" id="btnManageTools" onclick="toggleManage('tools')">管理</button>
+        </div>
+        <div class="chip-group" id="toolChips"></div>
+        <div class="input-row">
+          <input class="blank-input" id="customToolInput" type="text" aria-label="新增厨具" />
+          <button class="mini-btn" onclick="addKitchenItem('tools', 'customToolInput')">加入</button>
+        </div>
+      </div>
+
+      <div class="card c2">
+        <div class="card-head-bar">
+          <div>
+            <div class="row-title">我的调料</div>
+            <div class="row-sub">点亮表示家里常备，点右上角「管理」可安全删除</div>
+          </div>
+          <button class="manage-toggle" id="btnManageSeasonings" onclick="toggleManage('seasonings')">管理</button>
+        </div>
+        <div class="chip-group" id="seasoningChips"></div>
+        <div class="input-row">
+          <input class="blank-input" id="customSeasoningInput" type="text" aria-label="新增调料" />
+          <button class="mini-btn" onclick="addKitchenItem('seasonings', 'customSeasoningInput')">加入</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 设置弹窗（右上角小齿轮点开） -->
+  <div class="modal-mask" id="settingsModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title">设置</div>
+        <button class="text-btn muted" onclick="closeModal('settingsModal')">关闭</button>
+      </div>
+
+      <div class="settings-block">
+        <label class="field-label" for="apiKeyInput">Google AI Studio 免费 API Key（仅保存在本机）</label>
+        <div class="input-row" style="margin-top:0;">
+          <input class="blank-input" id="apiKeyInput" type="password" />
+          <button class="mini-btn" onclick="saveApiKey()">保存</button>
+        </div>
+        <div class="recipe-actions" style="margin-top:8px;padding-top:6px;border-top:none;">
+          <span class="row-sub" id="modelStatus">未检测模型</span>
+          <button class="text-btn" onclick="testApiConnection()">测试连通性</button>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <label class="field-label" for="newPinInput">修改 4 位数字访问密码</label>
+        <div class="input-row" style="margin-top:0;">
+          <input class="blank-input" id="newPinInput" type="password" inputmode="numeric" maxlength="4" />
+          <button class="mini-btn" onclick="changePin()">更新</button>
+        </div>
+        <div class="recipe-actions" style="margin-top:8px;padding-top:6px;border-top:none;">
+          <span class="row-sub">当前设备已记住解锁状态</span>
+          <button class="text-btn muted" onclick="lockNow()">立即锁定</button>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <div class="row-sub" style="margin-bottom:8px;">备份与恢复（私房菜与厨房底库）</div>
+        <div style="display:flex;gap:8px;">
+          <button class="mini-btn" style="flex:1;" onclick="exportBackup()">复制备份数据</button>
+          <button class="mini-btn" style="flex:1;" onclick="openImportModal()">导入备份</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 收藏选餐次弹窗 -->
+  <div class="modal-mask" id="saveMealModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title">收入哪个餐次的私房菜</div>
+        <button class="text-btn muted" onclick="closeModal('saveMealModal')">关闭</button>
+      </div>
+      <div class="seg-row">
+        <button class="seg-btn" onclick="confirmSaveRecipe('早餐')">早餐</button>
+        <button class="seg-btn" onclick="confirmSaveRecipe('午餐')">午餐</button>
+        <button class="seg-btn" onclick="confirmSaveRecipe('晚餐')">晚餐</button>
+        <button class="seg-btn" onclick="confirmSaveRecipe('炖盅')">炖盅</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 编辑私房菜弹窗 -->
+  <div class="modal-mask" id="editModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title">编辑菜谱内容</div>
+        <button class="text-btn muted" onclick="closeModal('editModal')">关闭</button>
+      </div>
+      <div>
+        <label class="field-label" for="editName">菜名</label>
+        <input class="blank-input" id="editName" type="text" />
+      </div>
+      <div>
+        <label class="field-label">餐次</label>
+        <div class="seg-row" id="editMealRow">
+          <button class="seg-btn" onclick="setEditMeal('早餐', this)">早餐</button>
+          <button class="seg-btn" onclick="setEditMeal('午餐', this)">午餐</button>
+          <button class="seg-btn" onclick="setEditMeal('晚餐', this)">晚餐</button>
+          <button class="seg-btn" onclick="setEditMeal('炖盅', this)">炖盅</button>
+        </div>
+      </div>
+      <div>
+        <label class="field-label" for="editMeta">耗时与厨具</label>
+        <input class="blank-input" id="editMeta" type="text" />
+      </div>
+      <div>
+        <label class="field-label" for="editIngredients">食材与主食搭配</label>
+        <textarea class="blank-textarea" id="editIngredients"></textarea>
+      </div>
+      <div>
+        <label class="field-label" for="editSeasoning">精准调味公式</label>
+        <textarea class="blank-textarea" id="editSeasoning"></textarea>
+      </div>
+      <div>
+        <label class="field-label" for="editSteps">保姆级做法步骤</label>
+        <textarea class="blank-textarea" id="editSteps" style="min-height:110px;"></textarea>
+      </div>
+      <div>
+        <label class="field-label" for="editTips">防翻车小贴士</label>
+        <textarea class="blank-textarea" id="editTips"></textarea>
+      </div>
+      <button class="primary-btn" onclick="saveEditedRecipe()">保存修改</button>
+    </div>
+  </div>
+
+  <!-- 手动记入外部菜谱弹窗 -->
+  <div class="modal-mask" id="externalModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title">记入外部菜谱</div>
+        <button class="text-btn muted" onclick="closeModal('externalModal')">关闭</button>
+      </div>
+      <div>
+        <label class="field-label" for="extName">菜名</label>
+        <input class="blank-input" id="extName" type="text" />
+      </div>
+      <div>
+        <label class="field-label">存入餐次</label>
+        <div class="seg-row" id="extMealRow">
+          <button class="seg-btn" onclick="setExtMeal('早餐', this)">早餐</button>
+          <button class="seg-btn" onclick="setExtMeal('午餐', this)">午餐</button>
+          <button class="seg-btn active" onclick="setExtMeal('晚餐', this)">晚餐</button>
+          <button class="seg-btn" onclick="setExtMeal('炖盅', this)">炖盅</button>
+        </div>
+      </div>
+      <div>
+        <label class="field-label" for="extBody">直接粘贴食材、调料和做法</label>
+        <textarea class="blank-textarea" id="extBody" style="min-height:130px;"></textarea>
+      </div>
+      <button class="primary-btn" onclick="saveExternalRecipe()">存入私房菜</button>
+    </div>
+  </div>
+
+  <!-- 导入备份弹窗 -->
+  <div class="modal-mask" id="importModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title">导入备份数据</div>
+        <button class="text-btn muted" onclick="closeModal('importModal')">关闭</button>
+      </div>
+      <div>
+        <label class="field-label" for="importText">粘贴之前导出的备份内容</label>
+        <textarea class="blank-textarea" id="importText" style="min-height:120px;"></textarea>
+      </div>
+      <button class="primary-btn" onclick="confirmImport()">确认导入</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'one_meal_v2_state';
+    const AUTH_KEY = 'one_meal_v1_unlocked';
+    const PIN_KEY = 'one_meal_v1_pin';
+
+    const DEFAULT_STATE = {
+      apiKey: '',
+      mealType: '晚餐',
+      prefs: {
+        urticaria: true,
+        tcm: true,
+        ignoreFridge: false
+      },
+      ingredients: [
+        '琵琶腿', '鸡胸肉', '猪瘦肉', '排骨', '鸡蛋',
+        '老豆腐', '土豆', '番茄', '卷心菜', '生菜/青菜',
+        '黄瓜', '盒马沙拉菜', '南瓜', '红薯', '燕麦片', '冻米饭'
+      ],
+      // 0: 未选, 1: 已有, 2: 优先消耗
+      ingState: { '琵琶腿': 1, '鸡蛋': 1, '盒马沙拉菜': 2, '冻米饭': 1 },
+      tools: [
+        '大电饭煲', '小电饭煲（可隔水蒸/炖）', '陶瓷小炖盅', '空气炸锅',
+        '微波炉', '电压力锅', '炒锅', '小蒸锅', '深奶锅',
+        '破壁机', '榨汁机', '平底锅', '烤箱'
+      ],
+      activeTools: [
+        '大电饭煲', '小电饭煲（可隔水蒸/炖）', '陶瓷小炖盅', '空气炸锅',
+        '微波炉', '电压力锅', '炒锅', '小蒸锅', '深奶锅',
+        '破壁机', '榨汁机'
+      ],
+      seasonings: [
+        '生抽', '老抽', '蚝油', '料酒', '醋', '盐', '糖', '淀粉',
+        '食用油', '香油', '番茄酱', '老干妈', '亨氏沙拉汁',
+        '白胡椒粉', '黑胡椒粉', '豆瓣酱', '奥尔良腌料'
+      ],
+      activeSeasonings: [
+        '生抽', '老抽', '蚝油', '料酒', '醋', '盐', '糖', '淀粉',
+        '食用油', '香油', '番茄酱', '老干妈', '亨氏沙拉汁', '白胡椒粉'
+      ],
+      lastResults: [],
+      savedRecipes: []
+    };
+
+    let state = loadState();
+    let cachedModelName = '';
+    let savedFilter = '全部';
+    let pendingSaveIndex = -1;
+    let editingRecipeId = null;
+    let editingMealType = '晚餐';
+    let externalMealType = '晚餐';
+    const manageMode = { ing: false, tools: false, seasonings: false };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('one_meal_v1_state');
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        const merged = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed, {
+          prefs: Object.assign({}, DEFAULT_STATE.prefs, parsed.prefs || {})
+        });
+        // 从 v1 平滑迁移旧名称
+        if (!localStorage.getItem(STORAGE_KEY)) {
+          merged.tools = DEFAULT_STATE.tools.slice();
+          merged.activeTools = DEFAULT_STATE.activeTools.slice();
+          if (!merged.seasonings.includes('亨氏沙拉汁')) merged.seasonings.push('亨氏沙拉汁');
+          if (!merged.activeSeasonings.includes('亨氏沙拉汁')) merged.activeSeasonings.push('亨氏沙拉汁');
+        }
+        return merged;
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    /* 密码锁逻辑 */
+    function initLock() {
+      const unlocked = localStorage.getItem(AUTH_KEY) === '1';
+      if (unlocked) {
+        document.getElementById('lockScreen').style.display = 'none';
+      } else {
+        document.getElementById('pinInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') unlockApp();
+        });
+      }
+    }
+
+    function unlockApp() {
+      const expected = localStorage.getItem(PIN_KEY) || '1234';
+      const val = document.getElementById('pinInput').value.trim();
+      if (val === expected) {
+        localStorage.setItem(AUTH_KEY, '1');
+        document.getElementById('lockScreen').style.display = 'none';
+        document.getElementById('lockErr').textContent = '';
+      } else {
+        document.getElementById('lockErr').textContent = '密码不对，请重试';
+        document.getElementById('pinInput').value = '';
+      }
+    }
+
+    function changePin() {
+      const v = document.getElementById('newPinInput').value.trim();
+      if (!/^\d{4}$/.test(v)) {
+        showToast('请输入 4 位纯数字');
+        return;
+      }
+      localStorage.setItem(PIN_KEY, v);
+      document.getElementById('newPinInput').value = '';
+      showToast('密码已更新');
+    }
+
+    function lockNow() {
+      closeModal('settingsModal');
+      localStorage.removeItem(AUTH_KEY);
+      document.getElementById('pinInput').value = '';
+      document.getElementById('lockScreen').style.display = 'flex';
+    }
+
+    function openSettingsModal() {
+      document.getElementById('apiKeyInput').value = state.apiKey || '';
+      document.getElementById('settingsModal').classList.add('show');
+    }
+
+    /* 导航切换 */
+    function switchTab(name, btn) {
+      document.querySelectorAll('.nav-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + name).classList.add('active');
+      if (name === 'saved') renderSaved();
+      if (name === 'kitchen') renderKitchen();
+    }
+
+    function setMealType(type, btn) {
+      state.mealType = type;
+      persist();
+      document.querySelectorAll('#mealTypeRow .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function togglePref(key) {
+      state.prefs[key] = !state.prefs[key];
+      persist();
+      renderPrefs();
+    }
+
+    function renderPrefs() {
+      document.getElementById('swUrticaria').classList.toggle('on', !!state.prefs.urticaria);
+      document.getElementById('swTcm').classList.toggle('on', !!state.prefs.tcm);
+      document.getElementById('swIgnoreFridge').classList.toggle('on', !!state.prefs.ignoreFridge);
+      document.getElementById('fridgeCard').style.opacity = state.prefs.ignoreFridge ? '0.48' : '1';
+      const tags = [];
+      if (state.prefs.urticaria) tags.push('忌口中');
+      if (state.prefs.tcm) tags.push('中药期');
+      document.getElementById('headerMeta').textContent = tags.join(' · ');
+    }
+
+    /* 管理（防误触删除）开关 */
+    function toggleManage(scope) {
+      manageMode[scope] = !manageMode[scope];
+      const map = { ing: 'btnManageIng', tools: 'btnManageTools', seasonings: 'btnManageSeasonings' };
+      const btn = document.getElementById(map[scope]);
+      btn.textContent = manageMode[scope] ? '完成' : '管理';
+      btn.classList.toggle('active', manageMode[scope]);
+      if (scope === 'ing') {
+        document.getElementById('ingHint').textContent = manageMode.ing
+          ? '点标签右侧 × 并确认即可删掉，删完点右上角「完成」'
+          : '点一次已有（浅绿） · 点两次急消（淡黄）';
+        renderIngredients();
+      } else {
+        renderKitchen();
+      }
+    }
+
+    /* 食材池 */
+    function renderIngredients() {
+      const box = document.getElementById('ingredientChips');
+      box.innerHTML = '';
+      state.ingredients.forEach(name => {
+        const st = state.ingState[name] || 0;
+        const el = document.createElement('div');
+        el.className = 'chip'
+          + (st === 1 ? ' have' : st === 2 ? ' urgent' : '')
+          + (manageMode.ing ? ' managing' : '');
+
+        const span = document.createElement('span');
+        span.textContent = st === 2 ? name + ' · 急消' : name;
+        el.appendChild(span);
+
+        if (manageMode.ing) {
+          const del = document.createElement('button');
+          del.className = 'chip-del';
+          del.textContent = '×';
+          del.onclick = (e) => {
+            e.stopPropagation();
+            if (!confirm(`确定删掉食材「${name}」吗？`)) return;
+            state.ingredients = state.ingredients.filter(x => x !== name);
+            delete state.ingState[name];
+            persist();
+            renderIngredients();
+            showToast('已删掉 ' + name);
+          };
+          el.appendChild(del);
+        } else {
+          el.onclick = () => {
+            const next = ((state.ingState[name] || 0) + 1) % 3;
+            if (next === 0) delete state.ingState[name];
+            else state.ingState[name] = next;
+            persist();
+            renderIngredients();
+          };
+        }
+        box.appendChild(el);
+      });
+    }
+
+    function addCustomIngredient() {
+      const inp = document.getElementById('customIngInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!state.ingredients.includes(val)) state.ingredients.push(val);
+      state.ingState[val] = 1;
+      inp.value = '';
+      persist();
+      renderIngredients();
+    }
+
+    /* 厨房底库 */
+    function renderKitchen() {
+      renderKitchenGroup('tools', 'activeTools', 'toolChips', manageMode.tools);
+      renderKitchenGroup('seasonings', 'activeSeasonings', 'seasoningChips', manageMode.seasonings);
+    }
+
+    function renderKitchenGroup(listKey, activeKey, boxId, isManaging) {
+      const box = document.getElementById(boxId);
+      box.innerHTML = '';
+      state[listKey].forEach(item => {
+        const on = state[activeKey].includes(item);
+        const el = document.createElement('div');
+        el.className = 'chip' + (on ? ' have' : '') + (isManaging ? ' managing' : '');
+
+        const span = document.createElement('span');
+        span.textContent = item;
+        el.appendChild(span);
+
+        if (isManaging) {
+          const del = document.createElement('button');
+          del.className = 'chip-del';
+          del.textContent = '×';
+          del.onclick = (e) => {
+            e.stopPropagation();
+            if (!confirm(`确定从底库里删掉「${item}」吗？`)) return;
+            state[listKey] = state[listKey].filter(x => x !== item);
+            state[activeKey] = state[activeKey].filter(x => x !== item);
+            persist();
+            renderKitchen();
+            showToast('已删掉 ' + item);
+          };
+          el.appendChild(del);
+        } else {
+          el.onclick = () => {
+            if (on) state[activeKey] = state[activeKey].filter(x => x !== item);
+            else state[activeKey].push(item);
+            persist();
+            renderKitchen();
+          };
+        }
+        box.appendChild(el);
+      });
+    }
+
+    function addKitchenItem(listKey, inputId) {
+      const inp = document.getElementById(inputId);
+      const val = inp.value.trim();
+      if (!val) return;
+      const activeKey = listKey === 'tools' ? 'activeTools' : 'activeSeasonings';
+      if (!state[listKey].includes(val)) state[listKey].push(val);
+      if (!state[activeKey].includes(val)) state[activeKey].push(val);
+      inp.value = '';
+      persist();
+      renderKitchen();
+      showToast('已加入并点亮');
+    }
+
+    /* Gemini API 自动探测最新 Flash 模型 + 429/503 重试 */
+    async function discoverLatestFlashModel(apiKey) {
+      if (cachedModelName) return cachedModelName;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(`查询模型失败 (${res.status}) ${errText.slice(0, 80)}`);
+      }
+      const data = await res.json();
+      const models = (data.models || []).filter(m => {
+        const name = (m.name || '').toLowerCase();
+        const methods = m.supportedGenerationMethods || [];
+        return methods.includes('generateContent')
+          && name.includes('flash')
+          && !name.includes('tts')
+          && !name.includes('image')
+          && !name.includes('audio')
+          && !name.includes('thinking')
+          && !name.includes('lite');
+      });
+
+      const scoreModel = (m) => {
+        const n = m.name.toLowerCase();
+        let score = 0;
+        const ver = n.match(/gemini-(\d+)\.(\d+)/);
+        if (ver) score += parseInt(ver[1], 10) * 100 + parseInt(ver[2], 10) * 10;
+        if (!n.includes('exp') && !n.includes('preview')) score += 5;
+        if (n.endsWith('-flash')) score += 3;
+        return score;
+      };
+
+      models.sort((a, b) => scoreModel(b) - scoreModel(a));
+      if (!models.length) throw new Error('未找到可用的 Flash 模型');
+      cachedModelName = models[0].name.replace(/^models\//, '');
+      const statusEl = document.getElementById('modelStatus');
+      if (statusEl) statusEl.textContent = '已自动匹配：' + cachedModelName;
+      return cachedModelName;
+    }
+
+    async function callGeminiWithRetry(apiKey, promptText, onRetryMsg) {
+      const model = await discoverLatestFlashModel(apiKey);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const body = {
+        contents: [{ parts: [{ text: promptText }] }],
+        generationConfig: {
+          temperature: 0.72,
+          responseMimeType: 'application/json'
+        }
+      };
+
+      let lastErr = null;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          if (res.status === 429 || res.status === 503) {
+            const waitSec = (attempt + 1) * 2;
+            if (onRetryMsg) onRetryMsg(`接口高峰排队中，${waitSec} 秒后自动重试（第 ${attempt + 1} 次）...`);
+            await new Promise(r => setTimeout(r, waitSec * 1000));
+            continue;
+          }
+          if (!res.ok) {
+            const txt = await res.text().catch(() => '');
+            throw new Error(`接口返回 ${res.status}：${txt.slice(0, 120)}`);
+          }
+          const json = await res.json();
+          const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (!text) throw new Error('返回内容为空');
+          return text;
+        } catch (err) {
+          lastErr = err;
+          if (attempt < 2) {
+            await new Promise(r => setTimeout(r, 1500));
+          }
+        }
+      }
+      throw lastErr || new Error('请求失败，请稍后再试');
+    }
+
+    function buildPrompt(excludeNames = []) {
+      const haveList = [];
+      const urgentList = [];
+      Object.entries(state.ingState).forEach(([k, v]) => {
+        if (v === 1) haveList.push(k);
+        if (v === 2) urgentList.push(k);
+      });
+      const wish = document.getElementById('wishInput').value.trim();
+
+      const rules = [
+        `你是一位懂一人食、懂家常饭也懂省事新奇吃法的私人厨房顾问。请为我推荐适合【${state.mealType}】的靠谱食谱方案。`,
+        `【数量铁律：绝不硬凑，好菜就多给】`,
+        `请根据手头食材的发挥空间灵活决定返回数量（通常 3~8 道）：如果当前食材很单一、真正靠谱好吃的做法只有 2~3 道，就只给 2~3 道，绝不为了凑数硬塞敷衍食谱；如果经典靠谱的做法很多（比如鸡蛋、鸡腿肉、土豆等），就尽量多给到 6~8 道不同风格供我挑选！`,
+        excludeNames.length ? `【避重提醒】刚才已经推荐过以下菜名，这次请给出全新的、完全不重复的做法：${excludeNames.join('、')}。` : '',
+        `【我的饮食硬规矩】`,
+        `1. 永久不吃肥肉（猪肉只用里脊/前腿瘦肉，鸡肉用琵琶腿剪块或鸡胸肉）。`,
+        state.prefs.urticaria
+          ? `2. 当前处于荨麻疹忌口期：严禁出现牛肉、羊肉、鱼、虾、蟹、贝类、海带紫菜等一切海产品，严禁出现香菇/金针菇/杏鲍菇/平菇等一切菌菇类！肉类只用猪肉、鸡肉、鸡蛋；辣味尽量克制，如需提味可注明“出锅自蘸老干妈”。`
+          : `2. 饮食暂无海鲜/牛羊/菌菇忌口限制，但依然永久避开肥肉。`,
+        state.prefs.tcm
+          ? `3. 当前正在喝中药：严禁在炖汤或菜里加入枸杞、西洋参、茯苓、黄芪、红枣党参等任何中药材或滋补药材防相冲。`
+          : `3. 目前未喝中药，炖汤可按需搭配常见食材。`,
+        `4. 营养与主食底线：每顿饭必须【主食（碳水）+ 蛋白质】配齐，绝不能只推纯鸡蛋或纯土豆当一顿饭！平时基本不吃粉丝、面包和普通汤面（极其鲜美的特色拌面偶尔可推）。如果推电饭煲焖饭，严禁用“玉米豌豆胡萝卜”纯碳水杂菜包，要配番茄、卷心菜、青菜等真蔬菜。`,
+        `5. 青菜补充习惯：如果主食/主菜本身没有配青菜，可以在搭配说明里自然顺口提一句“配一盘开水烫 2-3 分钟的青菜或切片黄瓜，蘸亨氏沙拉汁或生抽料汁”。`,
+        `6. 小炖盅专项规则：如果是极简小炖盅，只用 1 块主肉（如瘦肉/鸡腿/排骨）+ 最多 1~2 样常见配菜，绝不堆五六种料。`,
+        `7. 一人食分量与零浪费灵活思考（核心要求）：`,
+        `   - 自动折算一人食分量：哪怕经典菜原本是多人分量（例如 2 个土豆、4 个鸡蛋），必须自动帮我折算成适合一个人吃的精准分量（如 1 个土豆、2 个鸡蛋）；若标注“可管午晚两顿”，则按两顿分量给出并写明“分两顿吃”。`,
+        `   - 灵活处理少量配菜：新鲜主菜尽量一次用完或用大半颗。如果某道好菜原做法只需要“1片生菜、2片芹菜”这种极少量辅料，请灵活判断——若可有可无，直接帮我删掉该辅料（或注明手头有再放、绝不专门去买）；若少了它不行但买一整颗会浪费 90%，请直接淘汰这道菜不要推荐！`,
+        `8. 严格品控与风格多样性（非常重要！）：`,
+        `   - 必须选择味型扎实好吃、经过大众检验的靠谱做法，严厉剔除抖音/小红书那种为了博流量乱混奇葩食材的翻车黑暗料理。`,
+        `   - 按餐次灵活适配：午餐可以偏重下饭的家常菜/焖饭；早餐和晚餐完全不必局限于中式炒菜配米饭！请自然混入蒸南瓜/蒸红薯搭优质蛋白、土豆鸡蛋沙拉、破壁机燕麦香浓热糊糊、或者有滋有味绝不寡淡的改良风味轻食/温沙拉（善用亨氏沙拉汁、生抽香油、黑胡椒等调出好味道）。`,
+        `9. 库存与顿数混合：`,
+        state.prefs.ignoreFridge
+          ? `   - 今天用户不想管冰箱，请自由推荐不同风味、下楼只需买 1~2 样核心菜就能做的好做法（自然混合“现做现吃”和“可多做一倍管午晚两顿”）。`
+          : `   - 优先考虑【急着消耗】的食材（${urgentList.length ? urgentList.join('、') : '无'}），参考【手头已有】食材（${haveList.length ? haveList.join('、') : '仅基础常备食材与调料'}）。\n   - 自然混合：既有“手头直接能做”的，也有“下楼只补 1~2 样就能做的经典做法”；既有“现做现吃”的，也有“可多做一倍管午晚两顿（二次加热仍好吃）”的。`,
+        `10. 我的厨具：${state.activeTools.join('、')}（注：小电饭煲可用来放碗隔水蒸肉/蒸饭，也可放陶瓷小炖盅）。尽量控制在动手备菜 15 分钟内。如果涉及“煎”，请给出零基础不粘锅防翻车细节。`,
+        `11. 我的常备调料：${state.activeSeasonings.join('、')}（葱姜蒜正常该推就推，不用刻意避开；不强推家里没有的怪调料）。`,
+        wish ? `12. 今天特别想吃的心愿：${wish}` : '',
+        `【写法死规矩】`,
+        `彻底禁止使用“适量、少许、一点点、炒至断生”等模糊词！必须全部写成大白话保姆级量化步骤（精确到几瓷勺、几小勺、几克、开中小火几分钟、电饭煲按什么键）。`,
+        `请严格返回一个 JSON 数组，不要输出任何额外解释文字。数组长度由你根据靠谱程度灵活决定（2~8 个），每个对象字段固定为：`,
+        `{ "name": "食谱名", "portionTag": "现做现吃 或 可管午晚两顿", "time": "动手X分钟", "tool": "所用厨具", "haveInfo": "手头已有：xxx · 只差：xxx（或直接可做）", "staple": "主食与青菜搭配说明", "ingredients": "精准食材清单（含分量）", "seasoning": "精准量化调味公式", "steps": "1. ...\\n2. ...\\n3. ...", "tips": "一句最关键的防翻车秘诀" }`
+      ];
+
+      return rules.filter(Boolean).join('\n');
+    }
+
+    function parseJsonSafely(raw) {
+      let cleaned = raw.trim();
+      cleaned = cleaned.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+      const start = cleaned.indexOf('[');
+      const end = cleaned.lastIndexOf(']');
+      if (start !== -1 && end !== -1) cleaned = cleaned.slice(start, end + 1);
+      return JSON.parse(cleaned);
+    }
+
+    async function generateRecipes(appendMode = false) {
+      if (!state.apiKey) {
+        showToast('请先点右上角小齿轮填入免费的 Gemini API Key');
+        return;
+      }
+      const btn = document.getElementById('genBtn');
+      const moreBtn = document.getElementById('moreBtn');
+      const status = document.getElementById('genStatus');
+      btn.disabled = true;
+      moreBtn.disabled = true;
+      btn.textContent = appendMode ? '正在继续找更多不重复做法...' : '正在为你挑靠谱食谱...';
+      status.textContent = '正在自动连接最新 Flash 模型并过滤踩雷做法...';
+
+      try {
+        const excludeNames = appendMode ? state.lastResults.map(x => x.name).filter(Boolean) : [];
+        const prompt = buildPrompt(excludeNames);
+        const raw = await callGeminiWithRetry(state.apiKey, prompt, (msg) => {
+          status.textContent = msg;
+        });
+        const list = parseJsonSafely(raw);
+        if (!Array.isArray(list) || !list.length) throw new Error('食谱格式异常，请再试一次');
+        state.lastResults = appendMode ? state.lastResults.concat(list) : list;
+        persist();
+        renderResults();
+        status.textContent = '';
+      } catch (err) {
+        status.textContent = '生成失败：' + (err.message || err);
+      } finally {
+        btn.disabled = false;
+        moreBtn.disabled = false;
+        btn.textContent = '看看今天吃什么';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderResults() {
+      const box = document.getElementById('resultsList');
+      const moreBtn = document.getElementById('moreBtn');
+      box.innerHTML = '';
+      if (moreBtn) moreBtn.style.display = state.lastResults.length ? 'block' : 'none';
+      const barClasses = ['', ' c2', ' c3'];
+      state.lastResults.forEach((r, idx) => {
+        const card = document.createElement('div');
+        card.className = 'card' + barClasses[idx % 3];
+        const xcfUrl = 'https://www.xiachufang.com/search/?keyword=' + encodeURIComponent(r.name || '');
+        card.innerHTML = `
+          <div class="recipe-head">
+            <div class="recipe-name">${escapeHtml(r.name)}</div>
+            <div class="recipe-meta">${escapeHtml(r.portionTag || '')} · ${escapeHtml(r.time || '')} · ${escapeHtml(r.tool || '')}</div>
+          </div>
+          <div class="recipe-muted">${escapeHtml(r.haveInfo || '')}${r.staple ? ' · 搭配：' + escapeHtml(r.staple) : ''}</div>
+          <div class="recipe-line">食材：${escapeHtml(r.ingredients || '')}</div>
+          <div class="recipe-line">调味：${escapeHtml(r.seasoning || '')}</div>
+          <div class="recipe-steps">${escapeHtml(r.steps || '')}</div>
+          ${r.tips ? `<div class="recipe-muted">防翻车：${escapeHtml(r.tips)}</div>` : ''}
+          <div class="recipe-actions">
+            <a class="text-btn" href="${xcfUrl}" target="_blank" rel="noopener">去下厨房看成品图</a>
+            <button class="text-btn" onclick="openSaveMealModal(${idx})">收入私房菜</button>
+          </div>
+        `;
+        box.appendChild(card);
+      });
+    }
+
+    /* 收藏到私房菜 */
+    function openSaveMealModal(idx) {
+      pendingSaveIndex = idx;
+      document.getElementById('saveMealModal').classList.add('show');
+    }
+
+    function confirmSaveRecipe(meal) {
+      const r = state.lastResults[pendingSaveIndex];
+      if (!r) return;
+      const item = {
+        id: 'r_' + Date.now(),
+        meal,
+        name: r.name || '',
+        meta: [r.portionTag, r.time, r.tool].filter(Boolean).join(' · '),
+        ingredients: [r.ingredients, r.staple ? '搭配：' + r.staple : ''].filter(Boolean).join('\n'),
+        seasoning: r.seasoning || '',
+        steps: r.steps || '',
+        tips: r.tips || ''
+      };
+      state.savedRecipes.unshift(item);
+      persist();
+      closeModal('saveMealModal');
+      showToast('已收入「' + meal + '」私房菜');
+    }
+
+    /* 私房菜渲染与直接编辑 */
+    function setSavedFilter(f, btn) {
+      savedFilter = f;
+      btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderSaved();
+    }
+
+    function renderSaved(highlightId) {
+      const box = document.getElementById('savedList');
+      box.innerHTML = '';
+      const list = savedFilter === '全部'
+        ? state.savedRecipes
+        : state.savedRecipes.filter(x => x.meal === savedFilter);
+
+      if (!list.length) {
+        box.innerHTML = `<div class="status-note">这里还没有收藏菜谱，在「配菜」里遇到好吃的可以一键收进来</div>`;
+        return;
+      }
+
+      const barClasses = ['', ' c2', ' c3'];
+      list.forEach((r, idx) => {
+        const card = document.createElement('div');
+        card.className = 'card' + barClasses[idx % 3];
+        if (highlightId && r.id === highlightId) {
+          card.style.boxShadow = '0 0 0 2px var(--bar-1)';
+        }
+        const xcfUrl = 'https://www.xiachufang.com/search/?keyword=' + encodeURIComponent(r.name || '');
+        card.innerHTML = `
+          <div class="recipe-head">
+            <div class="recipe-name">${escapeHtml(r.name)}</div>
+            <div class="recipe-meta">${escapeHtml(r.meal)}${r.meta ? ' · ' + escapeHtml(r.meta) : ''}</div>
+          </div>
+          ${r.ingredients ? `<div class="recipe-line" style="white-space:pre-line;">食材：${escapeHtml(r.ingredients)}</div>` : ''}
+          ${r.seasoning ? `<div class="recipe-line">调味：${escapeHtml(r.seasoning)}</div>` : ''}
+          ${r.steps ? `<div class="recipe-steps">${escapeHtml(r.steps)}</div>` : ''}
+          ${r.tips ? `<div class="recipe-muted">贴士：${escapeHtml(r.tips)}</div>` : ''}
+          <div class="recipe-actions">
+            <a class="text-btn" href="${xcfUrl}" target="_blank" rel="noopener">去下厨房看图</a>
+            <div class="action-group">
+              <button class="text-btn" onclick="openEditModal('${r.id}')">编辑</button>
+              <button class="text-btn danger" onclick="deleteSaved('${r.id}')">删除</button>
+            </div>
+          </div>
+        `;
+        box.appendChild(card);
+      });
+    }
+
+    function pickRandomSaved() {
+      const list = savedFilter === '全部'
+        ? state.savedRecipes
+        : state.savedRecipes.filter(x => x.meal === savedFilter);
+      if (!list.length) {
+        showToast('当前分类还没有收藏菜谱');
+        return;
+      }
+      const chosen = list[Math.floor(Math.random() * list.length)];
+      renderSaved(chosen.id);
+      showToast('今天就吃：' + chosen.name);
+    }
+
+    function openEditModal(id) {
+      const r = state.savedRecipes.find(x => x.id === id);
+      if (!r) return;
+      editingRecipeId = id;
+      editingMealType = r.meal || '晚餐';
+      document.getElementById('editName').value = r.name || '';
+      document.getElementById('editMeta').value = r.meta || '';
+      document.getElementById('editIngredients').value = r.ingredients || '';
+      document.getElementById('editSeasoning').value = r.seasoning || '';
+      document.getElementById('editSteps').value = r.steps || '';
+      document.getElementById('editTips').value = r.tips || '';
+      document.querySelectorAll('#editMealRow .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.textContent === editingMealType);
+      });
+      document.getElementById('editModal').classList.add('show');
+    }
+
+    function setEditMeal(m, btn) {
+      editingMealType = m;
+      document.querySelectorAll('#editMealRow .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function saveEditedRecipe() {
+      const r = state.savedRecipes.find(x => x.id === editingRecipeId);
+      if (!r) return;
+      r.name = document.getElementById('editName').value.trim() || r.name;
+      r.meal = editingMealType;
+      r.meta = document.getElementById('editMeta').value.trim();
+      r.ingredients = document.getElementById('editIngredients').value.trim();
+      r.seasoning = document.getElementById('editSeasoning').value.trim();
+      r.steps = document.getElementById('editSteps').value.trim();
+      r.tips = document.getElementById('editTips').value.trim();
+      persist();
+      closeModal('editModal');
+      renderSaved();
+      showToast('已保存修改');
+    }
+
+    function deleteSaved(id) {
+      if (!confirm('确定从私房菜里删除这道菜吗？')) return;
+      state.savedRecipes = state.savedRecipes.filter(x => x.id !== id);
+      persist();
+      renderSaved();
+      showToast('已删除');
+    }
+
+    /* 手动记入外部菜谱 */
+    function openExternalModal() {
+      document.getElementById('extName').value = '';
+      document.getElementById('extBody').value = '';
+      document.getElementById('externalModal').classList.add('show');
+    }
+
+    function setExtMeal(m, btn) {
+      externalMealType = m;
+      document.querySelectorAll('#extMealRow .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function saveExternalRecipe() {
+      const name = document.getElementById('extName').value.trim();
+      const body = document.getElementById('extBody').value.trim();
+      if (!name) { showToast('请先写一下菜名'); return; }
+      state.savedRecipes.unshift({
+        id: 'r_' + Date.now(),
+        meal: externalMealType,
+        name,
+        meta: '手动记入',
+        ingredients: '',
+        seasoning: '',
+        steps: body,
+        tips: ''
+      });
+      persist();
+      closeModal('externalModal');
+      renderSaved();
+      showToast('已存入私房菜');
+    }
+
+    /* 设置页 */
+    function saveApiKey() {
+      state.apiKey = document.getElementById('apiKeyInput').value.trim();
+      cachedModelName = '';
+      persist();
+      showToast('API Key 已保存在本机');
+    }
+
+    async function testApiConnection() {
+      const key = document.getElementById('apiKeyInput').value.trim() || state.apiKey;
+      if (!key) { showToast('请先填入 API Key'); return; }
+      state.apiKey = key;
+      cachedModelName = '';
+      persist();
+      document.getElementById('modelStatus').textContent = '正在探测最新 Flash 模型...';
+      try {
+        const model = await discoverLatestFlashModel(key);
+        document.getElementById('modelStatus').textContent = '连接正常 · 当前使用：' + model;
+        showToast('连接成功');
+      } catch (e) {
+        document.getElementById('modelStatus').textContent = '连接失败：' + e.message;
+      }
+    }
+
+    function exportBackup() {
+      const payload = JSON.stringify({
+        savedRecipes: state.savedRecipes,
+        tools: state.tools,
+        activeTools: state.activeTools,
+        seasonings: state.seasonings,
+        activeSeasonings: state.activeSeasonings,
+        ingredients: state.ingredients
+      });
+      navigator.clipboard.writeText(payload)
+        .then(() => showToast('备份内容已复制到剪贴板'))
+        .catch(() => prompt('请手动复制以下备份内容：', payload));
+    }
+
+    function openImportModal() {
+      closeModal('settingsModal');
+      document.getElementById('importText').value = '';
+      document.getElementById('importModal').classList.add('show');
+    }
+
+    function confirmImport() {
+      try {
+        const data = JSON.parse(document.getElementById('importText').value.trim());
+        if (Array.isArray(data.savedRecipes)) state.savedRecipes = data.savedRecipes;
+        if (Array.isArray(data.tools)) state.tools = data.tools;
+        if (Array.isArray(data.activeTools)) state.activeTools = data.activeTools;
+        if (Array.isArray(data.seasonings)) state.seasonings = data.seasonings;
+        if (Array.isArray(data.activeSeasonings)) state.activeSeasonings = data.activeSeasonings;
+        if (Array.isArray(data.ingredients)) state.ingredients = data.ingredients;
+        persist();
+        closeModal('importModal');
+        renderIngredients();
+        renderKitchen();
+        renderSaved();
+        showToast('导入成功');
+      } catch (e) {
+        showToast('格式不对，请检查备份内容');
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('show');
+    }
+
+    document.querySelectorAll('.modal-mask').forEach(mask => {
+      mask.addEventListener('click', (e) => {
+        if (e.target === mask) mask.classList.remove('show');
+      });
+    });
+
+    /* 注册永不缓存旧版的 Service Worker */
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    /* 初始化 */
+    (function init() {
+      initLock();
+      document.querySelectorAll('#mealTypeRow .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.textContent === state.mealType);
+      });
+      renderPrefs();
+      renderIngredients();
+      renderResults();
+      renderKitchen();
+    })();
+  </script>
+</body>
+</html>
