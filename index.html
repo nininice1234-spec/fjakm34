@@ -634,10 +634,10 @@
     <!-- 板块一：配菜 -->
     <section class="page active" id="page-plan">
       <div class="seg-row" id="mealTypeRow">
-        <button class="seg-btn active" onclick="setMealType('晚餐', this)">晚餐</button>
-        <button class="seg-btn" onclick="setMealType('午餐', this)">午餐</button>
         <button class="seg-btn" onclick="setMealType('早餐', this)">早餐</button>
-        <button class="seg-btn" onclick="setMealType('极简小炖盅', this)">极简小炖盅</button>
+        <button class="seg-btn" onclick="setMealType('午餐', this)">午餐</button>
+        <button class="seg-btn active" onclick="setMealType('晚餐', this)">晚餐</button>
+        <button class="seg-btn" onclick="setMealType('炖盅', this)">炖盅</button>
       </div>
 
       <div class="card">
@@ -691,11 +691,10 @@
     <!-- 板块二：私房菜 -->
     <section class="page" id="page-saved">
       <div class="toolbar">
-        <div class="seg-row" style="flex:1;">
-          <button class="seg-btn active" onclick="setSavedFilter('全部', this)">全部</button>
+        <div class="seg-row" style="flex:1;" id="savedFilterRow">
           <button class="seg-btn" onclick="setSavedFilter('早餐', this)">早餐</button>
           <button class="seg-btn" onclick="setSavedFilter('午餐', this)">午餐</button>
-          <button class="seg-btn" onclick="setSavedFilter('晚餐', this)">晚餐</button>
+          <button class="seg-btn active" onclick="setSavedFilter('晚餐', this)">晚餐</button>
           <button class="seg-btn" onclick="setSavedFilter('炖盅', this)">炖盅</button>
         </div>
         <button class="mini-btn" onclick="pickRandomSaved()">抽一道</button>
@@ -933,8 +932,9 @@
     };
 
     let state = loadState();
+    if (state.mealType === '极简小炖盅') state.mealType = '炖盅';
     let cachedModelName = '';
-    let savedFilter = '全部';
+    let savedFilter = '晚餐';
     let pendingSaveIndex = -1;
     let editingRecipeId = null;
     let editingMealType = '晚餐';
@@ -1289,7 +1289,7 @@
           : `3. 目前未喝中药，炖汤可按需搭配常见食材。`,
         `4. 营养与主食底线：每顿饭必须【主食（碳水）+ 蛋白质】配齐，绝不能只推纯鸡蛋或纯土豆当一顿饭！平时基本不吃粉丝、面包和普通汤面（极其鲜美的特色拌面偶尔可推）。如果推电饭煲焖饭，严禁用“玉米豌豆胡萝卜”纯碳水杂菜包，要配番茄、卷心菜、青菜等真蔬菜。`,
         `5. 青菜补充习惯：如果主食/主菜本身没有配青菜，可以在搭配说明里自然顺口提一句“配一盘开水烫 2-3 分钟的青菜或切片黄瓜，蘸亨氏沙拉汁或生抽料汁”。`,
-        `6. 小炖盅专项规则：如果是极简小炖盅，只用 1 块主肉（如瘦肉/鸡腿/排骨）+ 最多 1~2 样常见配菜，绝不堆五六种料。`,
+        `6. 小炖盅专项规则：如果是「炖盅」，只用 1 块主肉（如瘦肉/鸡腿/排骨）+ 最多 1~2 样常见配菜，绝不堆五六种料。`,
         `7. 一人食分量与零浪费灵活思考（核心要求）：`,
         `   - 自动折算一人食分量：哪怕经典菜原本是多人分量（例如 2 个土豆、4 个鸡蛋），必须自动帮我折算成适合一个人吃的精准分量（如 1 个土豆、2 个鸡蛋）；若标注“可管午晚两顿”，则按两顿分量给出并写明“分两顿吃”。`,
         `   - 灵活处理少量配菜：新鲜主菜尽量一次用完或用大半颗。如果某道好菜原做法只需要“1片生菜、2片芹菜”这种极少量辅料，请灵活判断——若可有可无，直接帮我删掉该辅料（或注明手头有再放、绝不专门去买）；若少了它不行但买一整颗会浪费 90%，请直接淘汰这道菜不要推荐！`,
@@ -1428,12 +1428,10 @@
     function renderSaved(highlightId) {
       const box = document.getElementById('savedList');
       box.innerHTML = '';
-      const list = savedFilter === '全部'
-        ? state.savedRecipes
-        : state.savedRecipes.filter(x => x.meal === savedFilter);
+      const list = state.savedRecipes.filter(x => x.meal === savedFilter);
 
       if (!list.length) {
-        box.innerHTML = `<div class="status-note">这里还没有收藏菜谱，在「配菜」里遇到好吃的可以一键收进来</div>`;
+        box.innerHTML = `<div class="status-note">「${escapeHtml(savedFilter)}」里还没有收藏，在「配菜」里遇到好吃的可以一键收进来</div>`;
         return;
       }
 
@@ -1467,11 +1465,9 @@
     }
 
     function pickRandomSaved() {
-      const list = savedFilter === '全部'
-        ? state.savedRecipes
-        : state.savedRecipes.filter(x => x.meal === savedFilter);
+      const list = state.savedRecipes.filter(x => x.meal === savedFilter);
       if (!list.length) {
-        showToast('当前分类还没有收藏菜谱');
+        showToast('「' + savedFilter + '」里还没有收藏菜谱');
         return;
       }
       const chosen = list[Math.floor(Math.random() * list.length)];
