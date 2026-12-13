@@ -444,36 +444,140 @@
     .primary-btn:active { transform: scale(0.99); }
     .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
-    /* 菜谱卡片 */
-    .recipe-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
-      margin-bottom: 5px;
+    /* 超薄紧凑可折叠菜谱卡片 */
+    .recipe-card {
+      background: var(--surface);
+      border-radius: 16px;
+      border-top: 3.5px solid var(--bar-1);
+      padding: 13px 15px;
+      box-shadow: 0 2px 10px rgba(120, 85, 75, 0.035);
+      transition: box-shadow 0.15s ease;
     }
 
-    .recipe-name { font-size: 15px; font-weight: 400; color: var(--text); }
-    .recipe-meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
-    .recipe-muted { font-size: 12px; color: var(--muted); line-height: 1.55; margin-top: 4px; }
-    .recipe-line { font-size: 13px; color: var(--text); line-height: 1.6; margin-top: 6px; }
+    .recipe-card.c2 { border-top-color: var(--bar-2); }
+    .recipe-card.c3 { border-top-color: var(--bar-3); }
 
-    .recipe-steps {
-      margin-top: 7px;
-      padding-top: 7px;
-      border-top: 1px dashed var(--line);
-      font-size: 13px;
+    .recipe-summary {
+      cursor: pointer;
+    }
+
+    .recipe-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .recipe-name {
+      font-size: 15px;
+      font-weight: 400;
       color: var(--text);
+      line-height: 1.4;
+      flex: 1;
+    }
+
+    .recipe-toggle {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .recipe-meta-line {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .recipe-brief-ing {
+      font-size: 12px;
+      color: #6B625F;
+      margin-top: 5px;
+      line-height: 1.5;
+    }
+
+    .recipe-detail {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .recipe-card.open .recipe-detail {
+      display: block;
+    }
+
+    .detail-box {
+      background: #FAF6F3;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .detail-label {
+      font-size: 11px;
+      color: var(--title);
+      letter-spacing: 0.4px;
+      margin-bottom: 4px;
+    }
+
+    .detail-text {
+      font-size: 13px;
+      color: #463F3D;
       line-height: 1.65;
-      white-space: pre-line;
+    }
+
+    .detail-text + .detail-label {
+      margin-top: 9px;
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .step-item {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      font-size: 13px;
+      color: #3B3533;
+      line-height: 1.65;
+    }
+
+    .step-num {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--pill-bg);
+      color: var(--pill-text);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .tip-box {
+      background: #FCF7E8;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      color: #856D3B;
+      line-height: 1.55;
+      margin-top: 8px;
     }
 
     .recipe-actions {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 10px;
-      padding-top: 8px;
+      margin-top: 12px;
+      padding-top: 9px;
       border-top: 1px solid var(--line);
       gap: 10px;
     }
@@ -1305,39 +1409,48 @@
       });
       const wish = document.getElementById('wishInput').value.trim();
 
+      let mealToneRule = '';
+      if (state.mealType === '早餐' || state.mealType === '晚餐') {
+        mealToneRule = `【${state.mealType}体量铁律（极其重要！）】\n用户的早餐和晚餐偏好**轻简、快手、没负担**，绝不是中午那种正经炒大肉菜配一大碗米饭的重量级吃法！请重点推荐：蒸鸡蛋/水煮蛋+热冲燕麦片、土豆鸡蛋泥沙拉、蒸南瓜/蒸红薯+简单蛋白、破壁机燕麦香蕉坚果糊糊、快手鲜味热汤/温沙拉/拌菜等 5~12 分钟轻松搞定的吃法。严禁在早晚餐里推荐剁肉沫、炖大肉、盖浇饭等重油重工程做法！`;
+      } else if (state.mealType === '午餐') {
+        mealToneRule = `【午餐体量铁律】\n午餐是正经吃饱、有滋有味的主餐：可以放开推荐电饭煲一锅出焖饭、靠谱下饭肉菜配米饭（或冻米饭）、以及可多做一倍管午晚两顿的经典好菜。`;
+      } else {
+        mealToneRule = `【炖盅专项铁律】\n只推荐适合陶瓷小炖盅或小电饭煲隔水炖的极简鲜汤：1 块主肉（瘦肉/鸡腿/排骨等）+ 最多 1~2 样常见配菜，绝不堆五六种料。`;
+      }
+
       const rules = [
-        `你是一位懂一人食、懂家常饭也懂省事新奇吃法的私人厨房顾问。请为我推荐适合【${state.mealType}】的靠谱食谱方案。`,
-        `【数量铁律：绝不硬凑，好菜就多给】`,
-        `请根据手头食材的发挥空间灵活决定返回数量（通常 3~8 道）：如果当前食材很单一、真正靠谱好吃的做法只有 2~3 道，就只给 2~3 道，绝不为了凑数硬塞敷衍食谱；如果经典靠谱的做法很多（比如鸡蛋、鸡腿肉、土豆等），就尽量多给到 6~8 道不同风格供我挑选！`,
-        excludeNames.length ? `【避重提醒】刚才已经推荐过以下菜名，这次请给出全新的、完全不重复的做法：${excludeNames.join('、')}。` : '',
+        `你是一位极度懂生活、懂一人食、非常聪明灵活的私人厨房搭子。请为我推荐适合【${state.mealType}】的靠谱食谱方案。`,
+        mealToneRule,
+        `【绝对不要把所有手头食材全塞进同一道菜！（核心痛点）】`,
+        `用户点亮的“手头已有食材”只是冰箱里的库存清单，**绝不能把列表里的 4~5 样食材全硬塞进同一道菜里**！每道方案只需按需挑其中 **1~2 样**（甚至只用其中 1 样，比如这道只用鸡蛋、那道只用燕麦、那道只用冻米饭+下楼买个土豆），不同方案彼此错开，像正常人过日子一样自然搭配！`,
+        `【数量铁律：绝不硬凑，好方案就多给】`,
+        `根据发挥空间灵活决定返回数量（通常 3~6 道）：条件少时只给 2~3 道绝不硬凑；好方案多时给 5~6 道供挑选。`,
+        excludeNames.length ? `【避重提醒】刚才已经推荐过：${excludeNames.join('、')}，请给全新不重复的做法。` : '',
         `【我的饮食硬规矩】`,
-        `1. 永久不吃肥肉（猪肉只用里脊/前腿瘦肉，鸡肉用琵琶腿剪块或鸡胸肉）。`,
+        `1. 永久不吃肥肉（猪肉只用瘦肉，鸡肉用琵琶腿或鸡胸肉）。`,
         state.prefs.urticaria
-          ? `2. 当前处于荨麻疹忌口期：严禁出现牛肉、羊肉、鱼、虾、蟹、贝类、海带紫菜等一切海产品，严禁出现香菇/金针菇/杏鲍菇/平菇等一切菌菇类！肉类只用猪肉、鸡肉、鸡蛋；辣味尽量克制，如需提味可注明“出锅自蘸老干妈”。`
-          : `2. 饮食暂无海鲜/牛羊/菌菇忌口限制，但依然永久避开肥肉。`,
+          ? `2. 荨麻疹忌口期：严禁牛肉、羊肉、鱼、虾、蟹、贝类、海带紫菜等一切海产品，严禁香菇/金针菇/杏鲍菇等一切菌菇类！肉类只用猪肉、鸡肉、鸡蛋；辣味克制（如需提味可注明出锅自蘸老干妈）。`
+          : `2. 暂无海鲜/牛羊/菌菇忌口，仍永久避开肥肉。`,
         state.prefs.tcm
-          ? `3. 当前正在喝中药：严禁在炖汤或菜里加入枸杞、西洋参、茯苓、黄芪、红枣党参等任何中药材或滋补药材防相冲。`
-          : `3. 目前未喝中药，炖汤可按需搭配常见食材。`,
-        `4. 营养与主食底线：每顿饭必须【主食（碳水）+ 蛋白质】配齐，绝不能只推纯鸡蛋或纯土豆当一顿饭！平时基本不吃粉丝、面包和普通汤面（极其鲜美的特色拌面偶尔可推）。如果推电饭煲焖饭，严禁用“玉米豌豆胡萝卜”纯碳水杂菜包，要配番茄、卷心菜、青菜等真蔬菜。`,
-        `5. 青菜补充习惯：如果主食/主菜本身没有配青菜，可以在搭配说明里自然顺口提一句“配一盘开水烫 2-3 分钟的青菜或切片黄瓜，蘸亨氏沙拉汁或生抽料汁”。`,
-        `6. 小炖盅专项规则：如果是「炖盅」，只用 1 块主肉（如瘦肉/鸡腿/排骨）+ 最多 1~2 样常见配菜，绝不堆五六种料。`,
-        `7. 一人食分量与零浪费灵活思考（核心要求）：`,
-        `   - 自动折算一人食分量：哪怕经典菜原本是多人分量（例如 2 个土豆、4 个鸡蛋），必须自动帮我折算成适合一个人吃的精准分量（如 1 个土豆、2 个鸡蛋）；若标注“可管午晚两顿”，则按两顿分量给出并写明“分两顿吃”。`,
-        `   - 灵活处理少量配菜：新鲜主菜尽量一次用完或用大半颗。如果某道好菜原做法只需要“1片生菜、2片芹菜”这种极少量辅料，请灵活判断——若可有可无，直接帮我删掉该辅料（或注明手头有再放、绝不专门去买）；若少了它不行但买一整颗会浪费 90%，请直接淘汰这道菜不要推荐！`,
-        `8. 严格品控与风格多样性（非常重要！）：`,
-        `   - 必须选择味型扎实好吃、经过大众检验的靠谱做法，严厉剔除抖音/小红书那种为了博流量乱混奇葩食材的翻车黑暗料理。`,
-        `   - 按餐次灵活适配：午餐可以偏重下饭的家常菜/焖饭；早餐和晚餐完全不必局限于中式炒菜配米饭！请自然混入蒸南瓜/蒸红薯搭优质蛋白、土豆鸡蛋沙拉、破壁机燕麦香浓热糊糊、或者有滋有味绝不寡淡的改良风味轻食/温沙拉（善用亨氏沙拉汁、生抽香油、黑胡椒等调出好味道）。`,
-        `9. 库存与顿数混合：`,
+          ? `3. 正在喝中药：严禁加入枸杞、西洋参、茯苓、黄芪、红枣党参等任何中药材/滋补药材。`
+          : `3. 未喝中药，炖汤按需搭配。`,
+        `4. 营养与主食底线：每顿必须【主食（碳水）+ 蛋白质】配齐（可搭燕麦、土豆、红薯、南瓜、冻米饭等）。基本不吃粉丝、面包和普通汤面（鲜美特色拌面偶尔可推）。焖饭严禁用“玉米豌豆胡萝卜”纯碳水杂菜包，要配番茄、卷心菜、青菜等真蔬菜。`,
+        `5. 青菜补充习惯：若方案本身没含青菜，可在搭配里顺口提一句“可另烫 2 分钟青菜或切黄瓜蘸亨氏沙拉汁/生抽”。`,
+        `6. 一人食分量与零浪费灵活思考：多人菜自动折算一人食分量；新鲜菜尽量一次用完或用大半颗；若原菜谱只需“1片生菜/2片芹菜”这种鸡肋辅料，可有可无就直接省掉，缺了不行又会浪费 90% 就直接淘汰不推。`,
+        `7. 严格品控：只推大众验证好吃靠谱的做法，严厉剔除网红流量黑暗料理。`,
+        `8. 库存与顿数混合：`,
         state.prefs.ignoreFridge
-          ? `   - 今天用户不想管冰箱，请自由推荐不同风味、下楼只需买 1~2 样核心菜就能做的好做法（自然混合“现做现吃”和“可多做一倍管午晚两顿”）。`
-          : `   - 优先考虑【急着消耗】的食材（${urgentList.length ? urgentList.join('、') : '无'}），参考【手头已有】食材（${haveList.length ? haveList.join('、') : '仅基础常备食材与调料'}）。\n   - 自然混合：既有“手头直接能做”的，也有“下楼只补 1~2 样就能做的经典做法”；既有“现做现吃”的，也有“可多做一倍管午晚两顿（二次加热仍好吃）”的。`,
-        `10. 我的厨具：${state.activeTools.join('、')}（注：小电饭煲可用来放碗隔水蒸肉/蒸饭，也可放陶瓷小炖盅）。尽量控制在动手备菜 15 分钟内。如果涉及“煎”，请给出零基础不粘锅防翻车细节。`,
-        `11. 我的常备调料：${state.activeSeasonings.join('、')}（葱姜蒜正常该推就推，不用刻意避开；不强推家里没有的怪调料。请智能理解具体品牌或复合调料的特性并灵活替代——例如用户写了“翠宏辣椒粉”，你知道它是自带咸味和香辛料的复合干碟蘸料，既可以直接拿来烤肉/蘸菜，也可以灵活替代普通辣椒粉并相应减少菜里的盐量，绝不死板卡字面匹配）。`,
-        wish ? `12. 今天特别想吃的心愿：${wish}` : '',
-        `【写法死规矩】`,
-        `彻底禁止使用“适量、少许、一点点、炒至断生”等模糊词！必须全部写成大白话保姆级量化步骤（精确到几瓷勺、几小勺、几克、开中小火几分钟、电饭煲按什么键）。`,
-        `请严格返回一个 JSON 数组，不要输出任何额外解释文字。数组长度由你根据靠谱程度灵活决定（2~8 个），每个对象字段固定为：`,
-        `{ "name": "食谱名", "portionTag": "现做现吃 或 可管午晚两顿", "time": "动手X分钟", "tool": "所用厨具", "haveInfo": "手头已有：xxx · 只差：xxx（或直接可做）", "staple": "主食与青菜搭配说明", "ingredients": "精准食材清单（含分量）", "seasoning": "精准量化调味公式", "steps": "1. ...\\n2. ...\\n3. ...", "tips": "一句最关键的防翻车秘诀" }`
+          ? `   - 今天不管冰箱，请自由推荐下楼只买 1~2 样就能做的靠谱做法。`
+          : `   - 可优先照顾【急着消耗】（${urgentList.length ? urgentList.join('、') : '无'}），从【手头已有】库存（${haveList.length ? haveList.join('、') : '鸡蛋与基础调料'}）里**每道菜只挑 1~2 样来搭**（既有手头直接能做的，也有下楼只补 1~2 样的）。`,
+        `9. 我的厨具：${state.activeTools.join('、')}。尽量动手 10~15 分钟内。如果涉及“煎”，给零基础防翻车提示。`,
+        `10. 我的常备调料：${state.activeSeasonings.join('、')}（葱姜蒜正常该推就推；请灵活理解具体牌子调料如翠宏辣椒粉自带咸味可替普通辣椒粉并减盐）。`,
+        wish ? `11. 今天特别想吃：${wish}` : '',
+        `【极简排版与保姆级写法】`,
+        `- 菜名必须简短清爽（4~10 个字以内，例如“生抽香油土豆鸡蛋泥”“燕麦香蕉热糊糊”），严禁超过 12 个字的啰嗦长名字！`,
+        `- 厨具名写简短（如“电饭煲”“小蒸锅”“破壁机”，不要带长括号解释）。`,
+        `- 步骤严禁写“适量、少许、炒至断生”，全部精确到几瓷勺、几小勺、几克、几分钟，但每步一句话干脆利落，不要长篇大论。`,
+        `请严格返回一个 JSON 数组，不要输出任何额外解释文字。每个对象字段固定为：`,
+        `{ "name": "简短菜名(4-10字)", "portionTag": "现做现吃 或 可管两顿", "time": "动手X分钟", "tool": "简短厨具名", "haveInfo": "用到：xxx · 只差：xxx（或手头全齐）", "staple": "主食与青菜简短搭配", "ingredients": "精准食材与分量", "seasoning": "精准量化调味", "steps": ["第一步...", "第二步...", "第三步..."], "tips": "一句最关键防翻车秘诀" }`
       ];
 
       return rules.filter(Boolean).join('\n');
@@ -1394,6 +1507,34 @@
         .replace(/"/g, '&quot;');
     }
 
+    function normalizeStepsArray(steps) {
+      if (Array.isArray(steps)) {
+        return steps.map(s => String(s).replace(/^\d+[\.、\s]+/, '').trim()).filter(Boolean);
+      }
+      return String(steps || '')
+        .split(/\n+/)
+        .map(s => s.replace(/^\d+[\.、\s]+/, '').trim())
+        .filter(Boolean);
+    }
+
+    function renderStepsHtml(steps) {
+      const arr = normalizeStepsArray(steps);
+      if (!arr.length) return '';
+      return `<div class="step-list">` + arr.map((s, i) => `
+        <div class="step-item">
+          <span class="step-num">${i + 1}</span>
+          <span>${escapeHtml(s)}</span>
+        </div>
+      `).join('') + `</div>`;
+    }
+
+    function toggleCardOpen(el) {
+      const card = el.closest('.recipe-card');
+      const isOpen = card.classList.toggle('open');
+      const indicator = card.querySelector('.recipe-toggle');
+      if (indicator) indicator.textContent = isOpen ? '收起 ▴' : '展开 ▾';
+    }
+
     function renderResults() {
       const box = document.getElementById('resultsList');
       const moreBtn = document.getElementById('moreBtn');
@@ -1402,21 +1543,30 @@
       const barClasses = ['', ' c2', ' c3'];
       state.lastResults.forEach((r, idx) => {
         const card = document.createElement('div');
-        card.className = 'card' + barClasses[idx % 3];
+        card.className = 'recipe-card' + barClasses[idx % 3];
         const xcfUrl = 'https://www.xiachufang.com/search/?keyword=' + encodeURIComponent(r.name || '');
+        const metaStr = [r.time, r.tool, r.portionTag].filter(Boolean).join(' · ');
         card.innerHTML = `
-          <div class="recipe-head">
-            <div class="recipe-name">${escapeHtml(r.name)}</div>
-            <div class="recipe-meta">${escapeHtml(r.portionTag || '')} · ${escapeHtml(r.time || '')} · ${escapeHtml(r.tool || '')}</div>
+          <div class="recipe-summary" onclick="toggleCardOpen(this)">
+            <div class="recipe-title-row">
+              <div class="recipe-name">${escapeHtml(r.name)}</div>
+              <div class="recipe-toggle">展开 ▾</div>
+            </div>
+            <div class="recipe-meta-line">${escapeHtml(metaStr)}</div>
+            <div class="recipe-brief-ing">${escapeHtml(r.haveInfo || '')}</div>
           </div>
-          <div class="recipe-muted">${escapeHtml(r.haveInfo || '')}${r.staple ? ' · 搭配：' + escapeHtml(r.staple) : ''}</div>
-          <div class="recipe-line">食材：${escapeHtml(r.ingredients || '')}</div>
-          <div class="recipe-line">调味：${escapeHtml(r.seasoning || '')}</div>
-          <div class="recipe-steps">${escapeHtml(r.steps || '')}</div>
-          ${r.tips ? `<div class="recipe-muted">防翻车：${escapeHtml(r.tips)}</div>` : ''}
-          <div class="recipe-actions">
-            <a class="text-btn" href="${xcfUrl}" target="_blank" rel="noopener">去下厨房看成品图</a>
-            <button class="text-btn" onclick="openSaveMealModal(${idx})">收入私房菜</button>
+          <div class="recipe-detail">
+            <div class="detail-box">
+              <div class="detail-label">食材与搭配</div>
+              <div class="detail-text">${escapeHtml(r.ingredients || '')}${r.staple ? '；' + escapeHtml(r.staple) : ''}</div>
+              ${r.seasoning ? `<div class="detail-label">精准调味</div><div class="detail-text">${escapeHtml(r.seasoning)}</div>` : ''}
+            </div>
+            ${renderStepsHtml(r.steps)}
+            ${r.tips ? `<div class="tip-box">防翻车：${escapeHtml(r.tips)}</div>` : ''}
+            <div class="recipe-actions">
+              <a class="text-btn" href="${xcfUrl}" target="_blank" rel="noopener">去下厨房看成品图</a>
+              <button class="text-btn" onclick="openSaveMealModal(${idx})">收入私房菜</button>
+            </div>
           </div>
         `;
         box.appendChild(card);
@@ -1432,14 +1582,15 @@
     function confirmSaveRecipe(meal) {
       const r = state.lastResults[pendingSaveIndex];
       if (!r) return;
+      const stepsStr = normalizeStepsArray(r.steps).map((s, i) => `${i + 1}. ${s}`).join('\n');
       const item = {
         id: 'r_' + Date.now(),
         meal,
         name: r.name || '',
-        meta: [r.portionTag, r.time, r.tool].filter(Boolean).join(' · '),
+        meta: [r.time, r.tool, r.portionTag].filter(Boolean).join(' · '),
         ingredients: [r.ingredients, r.staple ? '搭配：' + r.staple : ''].filter(Boolean).join('\n'),
         seasoning: r.seasoning || '',
-        steps: r.steps || '',
+        steps: stepsStr,
         tips: r.tips || ''
       };
       state.savedRecipes.unshift(item);
@@ -1469,25 +1620,33 @@
       const barClasses = ['', ' c2', ' c3'];
       list.forEach((r, idx) => {
         const card = document.createElement('div');
-        card.className = 'card' + barClasses[idx % 3];
-        if (highlightId && r.id === highlightId) {
-          card.style.boxShadow = '0 0 0 2px var(--bar-1)';
-        }
+        const isHi = highlightId && r.id === highlightId;
+        card.className = 'recipe-card' + barClasses[idx % 3] + (isHi ? ' open' : '');
+        if (isHi) card.style.boxShadow = '0 0 0 2px var(--bar-1)';
         const xcfUrl = 'https://www.xiachufang.com/search/?keyword=' + encodeURIComponent(r.name || '');
         card.innerHTML = `
-          <div class="recipe-head">
-            <div class="recipe-name">${escapeHtml(r.name)}</div>
-            <div class="recipe-meta">${escapeHtml(r.meal)}${r.meta ? ' · ' + escapeHtml(r.meta) : ''}</div>
+          <div class="recipe-summary" onclick="toggleCardOpen(this)">
+            <div class="recipe-title-row">
+              <div class="recipe-name">${escapeHtml(r.name)}</div>
+              <div class="recipe-toggle">${isHi ? '收起 ▴' : '展开 ▾'}</div>
+            </div>
+            ${r.meta ? `<div class="recipe-meta-line">${escapeHtml(r.meta)}</div>` : ''}
           </div>
-          ${r.ingredients ? `<div class="recipe-line" style="white-space:pre-line;">食材：${escapeHtml(r.ingredients)}</div>` : ''}
-          ${r.seasoning ? `<div class="recipe-line">调味：${escapeHtml(r.seasoning)}</div>` : ''}
-          ${r.steps ? `<div class="recipe-steps">${escapeHtml(r.steps)}</div>` : ''}
-          ${r.tips ? `<div class="recipe-muted">贴士：${escapeHtml(r.tips)}</div>` : ''}
-          <div class="recipe-actions">
-            <a class="text-btn" href="${xcfUrl}" target="_blank" rel="noopener">去下厨房看图</a>
-            <div class="action-group">
-              <button class="text-btn" onclick="openEditModal('${r.id}')">编辑</button>
-              <button class="text-btn danger" onclick="deleteSaved('${r.id}')">删除</button>
+          <div class="recipe-detail">
+            ${(r.ingredients || r.seasoning) ? `
+              <div class="detail-box">
+                ${r.ingredients ? `<div class="detail-label">食材与搭配</div><div class="detail-text" style="white-space:pre-line;">${escapeHtml(r.ingredients)}</div>` : ''}
+                ${r.seasoning ? `<div class="detail-label">精准调味</div><div class="detail-text">${escapeHtml(r.seasoning)}</div>` : ''}
+              </div>
+            ` : ''}
+            ${renderStepsHtml(r.steps)}
+            ${r.tips ? `<div class="tip-box">贴士：${escapeHtml(r.tips)}</div>` : ''}
+            <div class="recipe-actions">
+              <a class="text-btn" href="${xcfUrl}" target="_blank" rel="noopener">去下厨房看图</a>
+              <div class="action-group">
+                <button class="text-btn" onclick="openEditModal('${r.id}')">编辑</button>
+                <button class="text-btn danger" onclick="deleteSaved('${r.id}')">删除</button>
+              </div>
             </div>
           </div>
         `;
