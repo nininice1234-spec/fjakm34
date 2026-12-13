@@ -1222,28 +1222,38 @@
       return cachedModelName;
     }
 
-    async function callGeminiWithRetry(apiKey, promptText, onRetryMsg) {
+    async function callGeminiWithRetry(apiKey, promptText, onStatusMsg) {
+      if (onStatusMsg) onStatusMsg('正在连接 Google 最新 Flash 模型...');
       const model = await discoverLatestFlashModel(apiKey);
+      if (onStatusMsg) onStatusMsg(`已连上 ${model}，正在为你挑选靠谱食谱（约 8~15 秒）...`);
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const genConfig = {
+        temperature: 0.72,
+        responseMimeType: 'application/json'
+      };
+      if (/gemini-(2\.5|3)/i.test(model)) {
+        genConfig.thinkingConfig = { thinkingBudget: 512 };
+      }
       const body = {
         contents: [{ parts: [{ text: promptText }] }],
-        generationConfig: {
-          temperature: 0.72,
-          responseMimeType: 'application/json'
-        }
+        generationConfig: genConfig
       };
 
       let lastErr = null;
-      for (let attempt = 0; attempt < 4; attempt++) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 45000);
         try {
           const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
+            body: JSON.stringify(body),
+            signal: controller.signal
           });
+          clearTimeout(timer);
           if (res.status === 429 || res.status === 503) {
             const waitSec = (attempt + 1) * 2;
-            if (onRetryMsg) onRetryMsg(`接口高峰排队中，${waitSec} 秒后自动重试（第 ${attempt + 1} 次）...`);
+            if (onStatusMsg) onStatusMsg(`接口高峰排队中，${waitSec} 秒后自动重试（第 ${attempt + 1} 次）...`);
             await new Promise(r => setTimeout(r, waitSec * 1000));
             continue;
           }
@@ -1256,9 +1266,16 @@
           if (!text) throw new Error('返回内容为空');
           return text;
         } catch (err) {
-          lastErr = err;
-          if (attempt < 2) {
+          clearTimeout(timer);
+          if (err.name === 'AbortError') {
+            lastErr = new Error('连接超时（45秒无响应），请检查手机网络能否正常访问 Google');
+          } else {
+            lastErr = err;
+          }
+          if (attempt < 1 && err.name !== 'AbortError') {
             await new Promise(r => setTimeout(r, 1500));
+          } else {
+            break;
           }
         }
       }
@@ -1301,7 +1318,7 @@
           ? `   - 今天用户不想管冰箱，请自由推荐不同风味、下楼只需买 1~2 样核心菜就能做的好做法（自然混合“现做现吃”和“可多做一倍管午晚两顿”）。`
           : `   - 优先考虑【急着消耗】的食材（${urgentList.length ? urgentList.join('、') : '无'}），参考【手头已有】食材（${haveList.length ? haveList.join('、') : '仅基础常备食材与调料'}）。\n   - 自然混合：既有“手头直接能做”的，也有“下楼只补 1~2 样就能做的经典做法”；既有“现做现吃”的，也有“可多做一倍管午晚两顿（二次加热仍好吃）”的。`,
         `10. 我的厨具：${state.activeTools.join('、')}（注：小电饭煲可用来放碗隔水蒸肉/蒸饭，也可放陶瓷小炖盅）。尽量控制在动手备菜 15 分钟内。如果涉及“煎”，请给出零基础不粘锅防翻车细节。`,
-        `11. 我的常备调料：${state.activeSeasonings.join('、')}（葱姜蒜正常该推就推，不用刻意避开；不强推家里没有的怪调料）。`,
+        `11. 我的常备调料：${state.activeSeasonings.join('、')}（葱姜蒜正常该推就推，不用刻意避开；不强推家里没有的怪调料。请智能理解具体品牌或复合调料的特性并灵活替代——例如用户写了“翠宏辣椒粉”，你知道它是自带咸味和香辛料的复合干碟蘸料，既可以直接拿来烤肉/蘸菜，也可以灵活替代普通辣椒粉并相应减少菜里的盐量，绝不死板卡字面匹配）。`,
         wish ? `12. 今天特别想吃的心愿：${wish}` : '',
         `【写法死规矩】`,
         `彻底禁止使用“适量、少许、一点点、炒至断生”等模糊词！必须全部写成大白话保姆级量化步骤（精确到几瓷勺、几小勺、几克、开中小火几分钟、电饭煲按什么键）。`,
