@@ -783,10 +783,10 @@
         </div>
         <div class="card-row">
           <div>
-            <div class="row-title">今天不管冰箱，随便给我推</div>
-            <div class="row-sub">不想吃冰箱里的菜时打开，按口味自由推荐</div>
+            <div class="row-title">尽量用冰箱里的菜</div>
+            <div class="row-sub">打开后优先用掉手头食材，实在凑不出经典菜就直接直说</div>
           </div>
-          <div class="switch" id="swIgnoreFridge" onclick="togglePref('ignoreFridge')"></div>
+          <div class="switch" id="swStrictFridge" onclick="togglePref('strictFridge')"></div>
         </div>
       </div>
 
@@ -1032,7 +1032,7 @@
       prefs: {
         urticaria: true,
         tcm: true,
-        ignoreFridge: false
+        strictFridge: false
       },
       ingredients: [
         '冻琵琶腿', '鸡胸肉', '猪瘦肉', '排骨', '鸡蛋',
@@ -1209,8 +1209,7 @@
     function renderPrefs() {
       document.getElementById('swUrticaria').classList.toggle('on', !!state.prefs.urticaria);
       document.getElementById('swTcm').classList.toggle('on', !!state.prefs.tcm);
-      document.getElementById('swIgnoreFridge').classList.toggle('on', !!state.prefs.ignoreFridge);
-      document.getElementById('fridgeCard').style.opacity = state.prefs.ignoreFridge ? '0.48' : '1';
+      document.getElementById('swStrictFridge').classList.toggle('on', !!state.prefs.strictFridge);
       const tags = [];
       if (state.prefs.urticaria) tags.push('忌口中');
       if (state.prefs.tcm) tags.push('中药期');
@@ -1506,10 +1505,10 @@
         `5. 青菜补充习惯：若方案本身没含青菜，可在搭配里顺口提一句“可另烫 2 分钟青菜或切黄瓜蘸亨氏沙拉汁/生抽”。`,
         `6. 一人食分量与零浪费灵活思考：多人菜自动折算一人食分量；新鲜菜尽量一次用完或用大半颗；若原菜谱只需“1片生菜/2片芹菜”这种鸡肋辅料，可有可无就直接省掉，缺了不行又会浪费 90% 就直接淘汰不推。`,
         `7. 严格品控：只推大众验证好吃靠谱的做法，严厉剔除网红流量黑暗料理。`,
-        `8. 库存与顿数混合：`,
-        state.prefs.ignoreFridge
-          ? `   - 今天不管冰箱，请自由推荐下楼只买 1~2 样就能做的靠谱做法。`
-          : `   - 可优先照顾【急着消耗】（${urgentList.length ? urgentList.join('、') : '无'}），从【手头已有】库存（${haveList.length ? haveList.join('、') : '鸡蛋与基础调料'}）里**每道菜只挑 1~2 样来搭**（既有手头直接能做的，也有下楼只补 1~2 样的）。`,
+        `8. 冰箱库存使用策略：`,
+        state.prefs.strictFridge
+          ? `   - 【用户开启了“尽量用冰箱里的菜”模式】：请重点围绕【急着消耗】（${urgentList.length ? urgentList.join('、') : '无'}）和【手头已有】（${haveList.length ? haveList.join('、') : '无'}）来配菜！要求每道推荐菜的核心主料里，**至少一半以上（例如 3~4 样主料里已有 2~3 样，或全部手头已有）必须来自用户的冰箱库存**，绝不能只重合一个鸡蛋其余全靠买！\n   - 【极其关键的诚实底线】：依然严守“必须有真实经典菜谱基底”的红线！如果冰箱里这几样食材实在凑不出经典靠谱的菜，**宁可只返回 1~2 道，甚至直接返回空数组 []**，绝对禁止为了迎合冰箱食材强行生造不存在的怪菜糊弄用户！`
+          : `   - 【自由推荐模式】：用户手头有（${haveList.length ? haveList.join('、') : '基础常备'}），急着消耗（${urgentList.length ? urgentList.join('、') : '无'}）。仅作为轻松参考，不必强求把冰箱里的菜全用上，可以自由发挥推荐各种下楼只补 1~2 样就能做成的经典靠谱好菜。`,
         `9. 冷冻食材常识与真实耗时（重要）：凡是带“冻”字的生肉食材（如“冻琵琶腿”“冻瘦肉”），必须诚实考虑解冻耗时（光解冻就要 30 分钟以上，绝不能假装 10 分钟就能吃上！）。因此在临时快手的早餐/晚餐里，尽量少推需要漫长解冻去骨的冻大肉，或只在午餐/可提前解冻的场景推荐并如实注明“需提前解冻”；而像“冻米饭”微波炉 2 分钟即可热透，可放心快手使用。`,
         `10. 我的厨具：${state.activeTools.join('、')}。尽量动手 10~15 分钟内。如果涉及“煎”，给零基础防翻车提示。`,
         `11. 我的常备调料：${state.activeSeasonings.join('、')}（葱姜蒜正常该推就推；请灵活理解具体牌子调料如翠宏辣椒粉自带咸味可替普通辣椒粉并减盐）。`,
@@ -1556,7 +1555,18 @@
           status.textContent = msg;
         });
         const list = parseJsonSafely(raw);
-        if (!Array.isArray(list) || !list.length) throw new Error('食谱格式异常，请再试一次');
+        if (!Array.isArray(list)) throw new Error('食谱格式异常，请再试一次');
+        if (!list.length) {
+          if (!appendMode) {
+            state.lastResults = [];
+            persist();
+            renderResults();
+            status.textContent = '手头这几样食材实在凑不出靠谱的经典菜，绝不瞎凑糊弄你！可以关掉「尽量用冰箱里的菜」多看看，或者安心点外卖吧～';
+          } else {
+            status.textContent = '已经把靠谱的经典做法都挖完啦，没有更多不重复的了。';
+          }
+          return;
+        }
         const newNames = list.map(x => x.name).filter(Boolean);
         state.recentShown = [...new Set([...newNames, ...(state.recentShown || [])])].slice(0, 12);
         state.lastResults = appendMode ? state.lastResults.concat(list) : list;
