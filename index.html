@@ -1075,7 +1075,7 @@
 
     let state = loadState();
     if (state.mealType === '极简小炖盅') state.mealType = '炖盅';
-    let cachedModelName = '';
+    let cachedModels = [];
     let savedFilter = '晚餐';
     let pendingSaveIndex = -1;
     let pendingPromoteId = null;
@@ -1373,9 +1373,9 @@
       showToast('已加入并点亮');
     }
 
-    /* Gemini API 自动探测最新 Flash 模型 + 429/503 重试 */
-    async function discoverLatestFlashModel(apiKey) {
-      if (cachedModelName) return cachedModelName;
+    /* Gemini API 自动探测最新 Flash 模型列表 + 高峰自动切换备用模型 */
+    async function discoverFlashModels(apiKey) {
+      if (cachedModels.length) return cachedModels;
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12000);
       let res;
@@ -1386,7 +1386,7 @@
       } catch (e) {
         clearTimeout(timer);
         if (e.name === 'AbortError') {
-          throw new Error('12秒内未能连上 Google（请检查手机科学上网是否开启，或节点是否正常）');
+          throw new Error('12秒内未能连上 Google（请检查手机科学上网节点，避开香港节点试试日本/新加坡/美国）');
         }
         throw new Error('无法连接 Google 接口（请检查手机网络/科学上网）：' + (e.message || e));
       }
@@ -1405,7 +1405,7 @@
           && !name.includes('image')
           && !name.includes('audio')
           && !name.includes('thinking')
-          && !name.includes('lite');
+          && !name.includes('live');
       });
 
       const scoreModel = (m) => {
@@ -1413,77 +1413,89 @@
         let score = 0;
         const ver = n.match(/gemini-(\d+)\.(\d+)/);
         if (ver) score += parseInt(ver[1], 10) * 100 + parseInt(ver[2], 10) * 10;
-        if (!n.includes('exp') && !n.includes('preview')) score += 5;
+        if (!n.includes('exp') && !n.includes('preview')) score += 8;
+        if (!n.includes('lite')) score += 5;
         if (n.endsWith('-flash')) score += 3;
         return score;
       };
 
       models.sort((a, b) => scoreModel(b) - scoreModel(a));
       if (!models.length) throw new Error('未找到可用的 Flash 模型');
-      cachedModelName = models[0].name.replace(/^models\//, '');
+      cachedModels = models.map(m => m.name.replace(/^models\//, '')).slice(0, 3);
       const statusEl = document.getElementById('modelStatus');
-      if (statusEl) statusEl.textContent = '已自动匹配：' + cachedModelName;
-      return cachedModelName;
+      if (statusEl) statusEl.textContent = '已自动匹配：' + cachedModels[0];
+      return cachedModels;
     }
 
     async function callGeminiWithRetry(apiKey, promptText, onStatusMsg) {
       if (onStatusMsg) onStatusMsg('正在连接 Google 最新 Flash 模型...');
-      const model = await discoverLatestFlashModel(apiKey);
-      if (onStatusMsg) onStatusMsg(`已连上 ${model}，正在为你挑选靠谱食谱（约 8~15 秒）...`);
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const genConfig = {
-        temperature: 0.72,
-        responseMimeType: 'application/json'
-      };
-      if (/gemini-(2\.5|3)/i.test(model)) {
-        genConfig.thinkingConfig = { thinkingBudget: 512 };
-      }
-      const body = {
-        contents: [{ parts: [{ text: promptText }] }],
-        generationConfig: genConfig
-      };
+      const modelList = await discoverFlashModels(apiKey);
 
       let lastErr = null;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 45000);
-        try {
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-            signal: controller.signal
-          });
-          clearTimeout(timer);
-          if (res.status === 429 || res.status === 503) {
-            const waitSec = (attempt + 1) * 2;
-            if (onStatusMsg) onStatusMsg(`接口高峰排队中，${waitSec} 秒后自动重试（第 ${attempt + 1} 次）...`);
-            await new Promise(r => setTimeout(r, waitSec * 1000));
-            continue;
-          }
-          if (!res.ok) {
-            const txt = await res.text().catch(() => '');
-            throw new Error(`接口返回 ${res.status}：${txt.slice(0, 120)}`);
-          }
-          const json = await res.json();
-          const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          if (!text) throw new Error('返回内容为空');
-          return text;
-        } catch (err) {
-          clearTimeout(timer);
-          if (err.name === 'AbortError') {
-            lastErr = new Error('连接超时（45秒无响应），请检查手机网络能否正常访问 Google');
-          } else {
+      for (let mIdx = 0; mIdx < modelList.length; mIdx++) {
+        const model = modelList[mIdx];
+        if (onStatusMsg) {
+          onStatusMsg(mIdx === 0
+            ? `已连上 ${model}，正在挑菜（约 5~12 秒）...`
+            : `主模型高峰拥堵，已自动切到 ${model} 重试...`);
+        }
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const genConfig = {
+          temperature: 0.72,
+          responseMimeType: 'application/json'
+        };
+        if (/gemini-2\.5-flash/i.test(model)) {
+          genConfig.thinkingConfig = { thinkingBudget: 0 };
+        }
+        const body = {
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: genConfig
+        };
+
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 25000);
+          try {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+              signal: controller.signal
+            });
+            clearTimeout(timer);
+            if (res.status === 429 || res.status === 503) {
+              if (attempt === 0) {
+                if (onStatusMsg) onStatusMsg(`${model} 接口繁忙，2 秒后重试...`);
+                await new Promise(r => setTimeout(r, 2000));
+                continue;
+              }
+              lastErr = new Error(`${model} 高峰限流 (${res.status})`);
+              break;
+            }
+            if (!res.ok) {
+              const txt = await res.text().catch(() => '');
+              lastErr = new Error(`${model} 返回 ${res.status}：${txt.slice(0, 100)}`);
+              break;
+            }
+            const json = await res.json();
+            const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (!text) {
+              lastErr = new Error(`${model} 返回内容为空`);
+              break;
+            }
+            return text;
+          } catch (err) {
+            clearTimeout(timer);
+            if (err.name === 'AbortError') {
+              lastErr = new Error(`${model} 响应超时（25秒），建议换一个科学上网节点（如日本/新加坡/美国）`);
+              break;
+            }
             lastErr = err;
-          }
-          if (attempt < 1 && err.name !== 'AbortError') {
-            await new Promise(r => setTimeout(r, 1500));
-          } else {
             break;
           }
         }
       }
-      throw lastErr || new Error('请求失败，请稍后再试');
+      throw lastErr || new Error('所有可用 Flash 模型均暂时繁忙，请稍后再试或切换科学上网节点');
     }
 
     function buildPrompt(excludeNames = []) {
@@ -1961,7 +1973,7 @@
     /* 设置页 */
     function saveApiKey() {
       state.apiKey = document.getElementById('apiKeyInput').value.trim();
-      cachedModelName = '';
+      cachedModels = [];
       persist();
       showToast('API Key 已保存在本机');
     }
@@ -1970,12 +1982,12 @@
       const key = document.getElementById('apiKeyInput').value.trim() || state.apiKey;
       if (!key) { showToast('请先填入 API Key'); return; }
       state.apiKey = key;
-      cachedModelName = '';
+      cachedModels = [];
       persist();
       document.getElementById('modelStatus').textContent = '正在探测最新 Flash 模型...';
       try {
-        const model = await discoverLatestFlashModel(key);
-        document.getElementById('modelStatus').textContent = '连接正常 · 当前使用：' + model;
+        const models = await discoverFlashModels(key);
+        document.getElementById('modelStatus').textContent = '连接正常 · 主用：' + models[0];
         showToast('连接成功');
       } catch (e) {
         document.getElementById('modelStatus').textContent = '连接失败：' + e.message;
